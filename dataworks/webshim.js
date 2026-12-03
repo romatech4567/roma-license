@@ -1,7 +1,7 @@
 /* Browser replacement for the desktop bridge. Data stays in this browser (IndexedDB). */
 (function () {
 'use strict';
-const SERVER = 'https://roma-license.roma-tech4567.workers.dev', PRODUCT = 'dataworks', GRACE = 7, VER = '1.0.1-web';
+const SERVER = 'https://roma-license.roma-tech4567.workers.dev', PRODUCT = 'dataworks', GRACE = 7, VER = '1.1.0-web';
 const PUB = {"key_ops":["verify"],"ext":true,"kty":"EC","x":"ahfvAD1Y77s0zq_dzWaGYygKrg-oD5OFnSgSznmTJoE","y":"dEsiE7sP5kpBRL31DFI1O_ulXMQamBLhH_g5VzVS0R4","crv":"P-256"};
 let dbp; const db = () => dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open('romadw', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
 async function kv(mode, fn) { const d = await db(); return new Promise((res, rej) => { const tx = d.transaction('kv', mode), st = tx.objectStore('kv'), rq = fn(st); tx.oncomplete = () => res(rq && rq.result); tx.onerror = () => rej(tx.error); }); }

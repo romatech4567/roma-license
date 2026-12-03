@@ -1,7 +1,7 @@
 (function () {
 'use strict';
 const C = window.Core, N = window.native || null, FREE_LIMIT = 300, PAGE = 100;
-const S = { prefs: { theme: 'light', cur: 'EGP', dfmt: 'iso', company: '', logo: '', support: '', anydesk: '' }, lang: 'ar', tab: 'home', idx: [], ds: null, page: 0, q: '', hist: [], lic: { locked: true }, dev: '', ver: '', work: { me: '', projects: [] }, msg: '', msgCls: '', entry: { mode: 'normal', pass: 1, first: null, vals: [], bad: [], n: 0, ok: 0, t0: 0, last: null }, pv: { g: 0, v: -1, a: 'sum', s: -1, ch: 'bar' }, ck: {}, timer: null, chart: null };
+const S = { prefs: { theme: 'light', cur: 'EGP', dfmt: 'iso', company: '', logo: '' }, lang: 'ar', tab: 'home', idx: [], ds: null, page: 0, q: '', hist: [], lic: { locked: true }, dev: '', ver: '', work: { me: '', projects: [] }, msg: '', msgCls: '', entry: { mode: 'normal', pass: 1, first: null, vals: [], bad: [], n: 0, ok: 0, t0: 0, last: null }, pv: { g: 0, v: -1, a: 'sum', s: -1, ch: 'bar' }, ck: {}, timer: null, chart: null };
 const t = (k, p) => { let s = (window.I18N[S.lang] && window.I18N[S.lang][k]) || window.I18N.en[k] || k; if (p) for (const x in p) s = s.split('{' + x + '}').join(p[x]); return s; };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
@@ -34,13 +34,6 @@ async function adopt(ds) {
   if (ds.rows.length > limit()) { ds.rows = ds.rows.slice(0, limit()); say(t('limit', { n: FREE_LIMIT }), 'warn'); } else say(t('done'));
   S.ds = ds; S.hist = []; S.page = 0; S.q = ''; S.idx.push({ id: ds.id, name: ds.name, rows: ds.rows.length, cols: ds.cols.length }); await saveDs(); S.tab = 'data'; render();
 }
-async function importFile() {
-  let f; if (N) f = await N.openFile(); else return;
-  if (!f) return; const u = b64ToBytes(f.b64); let aoa;
-  if (/\.(csv|txt)$/i.test(f.name)) { const txt = new TextDecoder('utf-8').decode(u).replace(/^\uFEFF/, ''); const wb = XLSX.read(txt, { type: 'string', raw: true }); aoa = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' }); }
-  else { const wb = XLSX.read(u, { type: 'array', cellDates: true }); aoa = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' }); }
-  await adopt(fromAOA(aoa, true, f.name.replace(/\.[^.]+$/, '')));
-}
 async function pasteConvert() {
   const txt = $('#pasteBox').value; if (!txt.trim()) return;
   const aoa = txt.replace(/\r/g, '').split('\n').filter(l => l.length).map(l => l.split(l.includes('\t') ? '\t' : (l.includes(';') ? ';' : ',')));
@@ -49,13 +42,13 @@ async function pasteConvert() {
 function wbOf(ds) { const ws = XLSX.utils.aoa_to_sheet([ds.cols].concat(ds.rows)); const wb = XLSX.utils.book_new(); if (rtl()) ws['!views'] = [{ RTL: true }]; XLSX.utils.book_append_sheet(wb, ws, 'Data'); if (rtl()) wb.Workbook = { Views: [{ RTL: true }] }; return wb; }
 async function exportAs(kind) {
   if (!S.ds) return; let out, ext, filt;
-  if (kind === 'xlsx') { out = bytesToB64(new Uint8Array(XLSX.write(wbOf(S.ds), { type: 'array', bookType: 'xlsx' }))); ext = 'xlsx'; filt = [{ name: 'Excel', extensions: ['xlsx'] }]; }
+  if (kind === 'xlsx') { out = bytesToB64(window.ExcelJS ? await xlsxStyled(S.ds) : new Uint8Array(XLSX.write(wbOf(S.ds), { type: 'array', bookType: 'xlsx' }))); ext = 'xlsx'; filt = [{ name: 'Excel', extensions: ['xlsx'] }]; }
   else { const csv = '\uFEFF' + XLSX.utils.sheet_to_csv(wbOf(S.ds).Sheets.Data); out = bytesToB64(new TextEncoder().encode(csv)); ext = 'csv'; filt = [{ name: 'CSV', extensions: ['csv'] }]; }
   const p = N && await N.saveFile(S.ds.name + '.' + ext, out, filt); if (p) say(t('pdfSaved') + ': ' + p);
   render();
 }
 /* ---------- views ---------- */
-const IC = { home: '<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', data: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>', clean: '<path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>', check: '<path d="M9 12l2 2 4-4"/><path d="M12 3l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V6z"/>', entry: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>', analyze: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>', report: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>', work: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>', settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>', upload: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>', paste: '<rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/>', moon: '<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>', db: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>', star: '<path d="M12 2l3 6.5 7 .8-5.2 4.7 1.5 7L12 17.8 5.7 21l1.5-7L2 9.3l7-.8z"/>', shield: '<path d="M12 3l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V6z"/>', rows: '<path d="M4 6h16M4 12h16M4 18h16"/>' };
+const IC = { transform: '<path d="M4 7h12M13 4l3 3-3 3M20 17H8M11 14l-3 3 3 3"/>', filter: '<path d="M3 5h18l-7 8v6l-4-2v-4z"/>', home: '<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', data: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>', clean: '<path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>', check: '<path d="M9 12l2 2 4-4"/><path d="M12 3l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V6z"/>', entry: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>', analyze: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>', report: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>', work: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>', settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>', upload: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>', paste: '<rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/>', moon: '<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>', db: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>', star: '<path d="M12 2l3 6.5 7 .8-5.2 4.7 1.5 7L12 17.8 5.7 21l1.5-7L2 9.3l7-.8z"/>', shield: '<path d="M12 3l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V6z"/>', rows: '<path d="M4 6h16M4 12h16M4 18h16"/>' };
 const icon = n => `<svg class="i" viewBox="0 0 24 24">${IC[n] || ''}</svg>`;
 const LOGO = `<svg class="lg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#13295a"/><rect x="12" y="38" width="9" height="14" rx="2.5" fill="#fff"/><rect x="25" y="28" width="9" height="24" rx="2.5" fill="#fff"/><rect x="38" y="33" width="9" height="19" rx="2.5" fill="#fff"/><rect x="51" y="14" width="0" height="0"/><path d="M13 26l14-10 10 6 15-12" stroke="#f5b82e" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const fmtDate = iso => { if (!iso) return ''; const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return iso; return S.prefs.dfmt === 'dmy' ? m[3] + '/' + m[2] + '/' + m[1] : S.prefs.dfmt === 'mdy' ? m[2] + '/' + m[3] + '/' + m[1] : iso; };
@@ -70,20 +63,22 @@ function vHome() {
   const list = S.idx.map(d => `<div class="ds"><div><b>${esc(d.name)}</b> <span class="mut">${d.rows} ${t('rows')} · ${d.cols} ${t('cols')}</span></div><div class="row" style="margin:0"><button class="b" data-act="openDs" data-id="${d.id}">${t('open')}</button><button class="b g" data-act="renDs" data-id="${d.id}">${t('rename')}</button><button class="b r" data-act="delDs" data-id="${d.id}">${t('del')}</button></div></div>`).join('') || `<span class="mut">${t('noData')}</span>`;
   return `<div class="kpis"><div class="kpi"><div class="ic">${icon('db')}</div><div><b>${S.idx.length}</b><span>${t('kDs')}</span></div></div><div class="kpi"><div class="ic">${icon('rows')}</div><div><b>${C.fmt(tr, S.lang)}</b><span>${t('kRows')}</span></div></div><div class="kpi"><div class="ic">${icon('data')}</div><div><b style="font-size:16px">${S.ds ? esc(S.ds.name) : t('noDs')}</b><span>${t('kCur')}</span></div></div><div class="kpi"><div class="ic">${icon('star')}</div><div><b style="font-size:16px">${esc(L.plan || '—')}</b><span>${t('kPlan')}${L.days != null ? ' · ' + t('daysLeft', { n: L.days }) : ''}</span></div></div></div>
   <h3>${t('quickT')}</h3><div class="quick"><button class="qa" data-act="import"><div class="ic">${icon('upload')}</div><div><b>${t('importFile')}</b><span>${t('qaImportS')}</span></div></button><button class="qa" data-act="goPaste"><div class="ic">${icon('paste')}</div><div><b>${t('paste')}</b><span>${t('pasteHint').slice(0, 38)}</span></div></button><button class="qa" data-act="goTab" data-tab2="entry"><div class="ic">${icon('entry')}</div><div><b>${t('entry')}</b><span>${t('qaEntryS')}</span></div></button><button class="qa" data-act="goTab" data-tab2="analyze"><div class="ic">${icon('analyze')}</div><div><b>${t('analyze')}</b><span>${t('qaAnalyzeS')}</span></div></button></div>
+  <div class="card"><h3 style="margin-top:0">${t('tplT')}</h3><div class="mut" style="margin-bottom:8px">${t('tplHint')}</div><div class="row">${Object.keys(Ops.TEMPLATES).map(k => `<button class="b g" data-act="tplNew" data-k="${k}">${t('tpl_' + k)}</button>`).join('')}</div></div>
   <div class="card"><h3>${icon('db')} ${t('datasets')}</h3>${list}</div>`;
 }
 function vData() {
   const paste = `<div class="card"><h3 style="margin-top:0">${t('paste')}</h3><textarea id="pasteBox" placeholder="${esc(t('pasteHint'))}"></textarea><div class="row"><label><input type="checkbox" id="pasteHdr" checked> ${t('firstHeader')}</label><button class="b" data-act="pasteGo">${t('pasteGo')}</button></div></div>`;
-  const top = `<div class="row"><button class="b y" data-act="import">${t('importFile')}</button><button class="b" data-act="exportXlsx">${t('exportXlsx')}</button><button class="b g" data-act="exportCsv">${t('exportCsv')}</button><button class="b g" data-act="addRow">${t('addRow')}</button><button class="b g" data-act="addCol">${t('addCol')}</button><button class="b g" data-act="undo" ${S.hist.length ? '' : 'disabled'}>${t('undo')}</button></div>`;
+  const top = `${importPanel()}<div class="row"><button class="b y" data-act="import">${t('importFile')}</button><button class="b g" data-act="importOpts">${t('imT')}</button><button class="b" data-act="exportXlsx">${t('exportXlsx')}</button><button class="b g" data-act="exportCsv">${t('exportCsv')}</button><button class="b g" data-act="addRow">${t('addRow')}</button><button class="b g" data-act="addCol">${t('addCol')}</button><button class="b g" data-act="undo" ${S.hist.length ? '' : 'disabled'}>${t('undo')}</button></div>`;
   if (!S.ds) return `<h2>${t('data')}</h2>${top}${paste}`;
   const ds = S.ds, q = S.q ? C.keyOf(S.q) : '';
-  let ids = ds.rows.map((_, i) => i); if (q) ids = ids.filter(i => ds.rows[i].some(c => C.keyOf(c).includes(q)));
+  let ids = S.flt.length ? Ops.matchRows(ds, S.flt, true) : ds.rows.map((_, i) => i); if (q) ids = ids.filter(i => ds.rows[i].some(c => C.keyOf(c).includes(q)));
   const pages = Math.max(1, Math.ceil(ids.length / PAGE)); S.page = Math.min(S.page, pages - 1);
   const slice = ids.slice(S.page * PAGE, S.page * PAGE + PAGE);
   const hl = S.ck.hl || {};
-  const th = '<th>#</th>' + ds.cols.map((c, i) => `<th>${esc(c)}</th>`).join('');
-  const tr = slice.map(r => `<tr><td class="rn">${r + 1}</td>${ds.rows[r].map((v, c) => `<td class="${hl[r + ':' + c] ? 'bad' : ''}"><input data-r="${r}" data-c="${c}" value="${esc(v)}"></td>`).join('')}</tr>`).join('');
-  return `<h2>${esc(ds.name)} <small class="mut">${ds.rows.length} ${t('rows')} · ${ds.cols.length} ${t('cols')}</small></h2>${top}<div class="row"><input id="q" placeholder="${esc(t('search'))}" value="${esc(S.q)}"></div>
+  const vis = ds.cols.map((_, i) => i).filter(i => !S.hide.includes(ds.cols[i]));
+  const th = '<th>#</th>' + vis.map(i => `<th>${esc(ds.cols[i])}<span class="srt" data-act="sortCol" data-c="${i}" data-dir="asc" title="${esc(t('sortAsc'))}">▲</span><span class="srt" data-act="sortCol" data-c="${i}" data-dir="desc" title="${esc(t('sortDesc'))}">▼</span></th>`).join('');
+  const tr = slice.map(r => `<tr><td class="rn">${r + 1}</td>${vis.map(c => { const v = ds.rows[r][c]; return `<td class="${hl[r + ':' + c] ? 'bad' : ''}"><input data-r="${r}" data-c="${c}" value="${esc(v)}"></td>`; }).join('')}</tr>`).join('');
+  return `<h2>${esc(ds.name)} <small class="mut">${ds.rows.length} ${t('rows')} · ${ds.cols.length} ${t('cols')}${S.flt.length ? ' · ' + ids.length + ' ' + t('fltShown') : ''}</small></h2>${top}${filterBar()}<div class="row"><input id="q" placeholder="${esc(t('search'))}" value="${esc(S.q)}"></div>
   <div class="grid"><table><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table></div>
   <div class="pg"><button class="b g" data-act="pg" data-d="-1">‹</button>${t('page')} ${S.page + 1} / ${pages}<button class="b g" data-act="pg" data-d="1">›</button></div>${S.ds.rows.length ? '' : paste}`;
 }
@@ -100,7 +95,7 @@ function vClean() {
 const CHKTYPES = ['required', 'nid', 'phone', 'email', 'date', 'number'];
 function vCheck() {
   return `` + needDs(() => {
-    const rows = S.ds.cols.map((c, i) => { const ty = S.ck.types && S.ck.types[i] || (C.detectType(S.ds.rows.map(r => r[i])).replace('text', 'required')); return `<tr><td style="padding:6px 8px">${esc(c)}</td><td><select class="ckt" data-c="${i}"><option value="">—</option>${CHKTYPES.map(x => `<option value="${x}" ${ty === x ? 'selected' : ''}>${t('t_' + x)}</option>`).join('')}</select></td></tr>`; }).join('');
+    const rows = S.ds.cols.map((c, i) => { const ty = S.ck.types && S.ck.types[i] || (S.ds.rules && S.ds.rules[c]) || (C.detectType(S.ds.rows.map(r => r[i])).replace('text', 'required')); return `<tr><td style="padding:6px 8px">${esc(c)}</td><td><select class="ckt" data-c="${i}"><option value="">—</option>${CHKTYPES.map(x => `<option value="${x}" ${ty === x ? 'selected' : ''}>${t('t_' + x)}</option>`).join('')}</select></td></tr>`; }).join('');
     const iss = S.ck.issues;
     return `<div class="card"><table><thead><tr><th>${t('colName')}</th><th>${t('type')}</th></tr></thead><tbody>${rows}</tbody></table>
     <div class="row" style="margin-top:10px"><button class="b y" data-act="runCheck">${t('runCheck')}</button><button class="b" data-act="fixPhones">${t('fixPhones')}</button><button class="b" data-act="extractNid">${t('extractNid')}</button></div></div>
@@ -125,11 +120,11 @@ function runCheck() {
 function vEntry() {
   return `` + needDs(() => {
     const E = S.entry, mins = E.t0 ? (Date.now() - E.t0) / 3600000 : 0;
-    const flds = S.ds.cols.map((c, i) => `<div class="fld ${E.bad.includes(i) ? 'bad' : ''}"><label>${esc(c)}</label><input class="ef" data-c="${i}" value="${esc(E.vals[i] || '')}" autocomplete="off"></div>`).join('');
+    const flds = S.ds.cols.map((c, i) => entryFld(c, i)).join('');
     return `<div class="card"><div class="row"><label>${t('mode')}: <select id="eMode"><option value="normal" ${E.mode === 'normal' ? 'selected' : ''}>${t('normal')}</option>${has('pro') ? `<option value="dbl" ${E.mode === 'dbl' ? 'selected' : ''}>${t('dbl')}</option>` : ''}</select></label>
     <span class="stat"><b>${E.n}</b>${t('recs')}</span><span class="stat"><b>${mins > 0 && E.n ? Math.round(E.n / mins) : 0}</b>${t('recHour')}</span>${E.mode === 'dbl' ? `<span class="stat"><b>${E.n ? Math.round(E.ok / E.n * 100) : 100}%</b>${t('acc')}</span>` : ''}</div>
     ${E.mode === 'dbl' ? `<div class="msg warn">${E.pass === 1 ? t('pass1') : t('pass2')}</div>` : ''}${E.msg ? `<div class="msg ${E.msgBad ? 'bad' : ''}">${E.msg}</div>` : ''}
-    <div class="mut" style="margin-bottom:8px">${t('entryHelp')}</div>${flds}<button class="b y" data-act="saveRec">${t('saveRec')}</button></div>`;
+    <div class="mut" style="margin-bottom:8px">${t('entryHelp')}</div>${flds}<button class="b y" data-act="saveRec">${t('saveRec')}</button></div>${entryCfgCard()}`;
   });
 }
 function entryCollect() { return $$('.ef').map(i => i.value); }
@@ -142,7 +137,8 @@ async function entrySave() {
   snap(); S.ds.rows.push(v.map(x => C.trimAll(x))); await saveDs(); E.n++; E.pass = 1; E.first = null; E.vals = []; E.bad = []; E.msg = t('matchOk') + ' (#' + S.ds.rows.length + ')'; render(true, 0);
 }
 function numCols() { return S.ds.cols.map((c, i) => ({ i, st: C.colStats(S.ds.rows.map(r => r[i])), n: S.ds.rows.filter(r => !isNaN(C.toNum(r[i]))).length })).filter(x => x.st && x.n >= Math.max(3, S.ds.rows.length * .6) && C.detectType(S.ds.rows.map(r => r[x.i])) === 'number'); }
-function pivotData() { const p = S.pv; if (!S.ds || p.g >= S.ds.cols.length) return null; if (p.a !== 'count' && p.v < 0) { const nc = numCols(); if (!nc.length) return null; p.v = nc[0].i; } return C.pivot(S.ds.rows, p.g, p.v, p.a, p.s); }
+function pivotData() { const p = S.pv; if (!S.ds || p.g >= S.ds.cols.length) return null; if (p.a !== 'count' && p.v < 0) { const nc = numCols(); if (!nc.length) return null; p.v = nc[0].i; } let rows = S.ds.rows; const dg = p.dg && p.dg !== 'none'; if (dg) rows = rows.map(r => { const x = r.slice(); x[p.g] = Ops.dateGroup(r[p.g], p.dg) || '—'; return x; });
+  const pd = C.pivot(rows, p.g, p.v, p.a, p.s); if (dg) pd.rows.sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0); else if (p.top > 0) pd.rows = pd.rows.slice(0, p.top); return pd; }
 function summaryLines() {
   const L = [], ds = S.ds; L.push(t('sumRows', { n: ds.rows.length, c: ds.cols.length }));
   const nc = numCols(); const pd = nc.length ? (S.pv.v >= 0 ? C.pivot(ds.rows, S.pv.g, S.pv.v, 'sum') : C.pivot(ds.rows, S.pv.g, nc[0].i, 'sum')) : null;
@@ -158,8 +154,8 @@ function vAnalyze() {
     const pd = pivotData();
     const ptab = pd ? `<table><thead><tr><th>${esc(S.ds.cols[p.g])}</th>${pd.cols.map(c => `<th>${esc(c || t('total'))}</th>`).join('')}${pd.cols.length > 1 ? `<th>${t('total')}</th>` : ''}</tr></thead><tbody>${pd.rows.slice(0, 200).map(r => `<tr><td style="padding:5px 8px">${esc(r.key)}</td>${r.vals.map(v => `<td style="padding:5px 8px">${C.fmt(v, S.lang)}</td>`).join('')}${pd.cols.length > 1 ? `<td style="padding:5px 8px"><b>${C.fmt(r.total, S.lang)}</b></td>` : ''}</tr>`).join('')}</tbody></table>` : '';
     const outs = nc.map(x => ({ c: x.i, o: C.outliers(S.ds.rows.map(r => r[x.i])) })).filter(x => x.o.length);
-    return `<div class="card"><h3 style="margin-top:0">${t('stats')}</h3>${st || `<span class="mut">—</span>`}</div>
-    <div class="card"><h3 style="margin-top:0">${t('pivotT')}</h3><div class="row"><label>${t('groupBy')} <select id="pvG">${colOpts(p.g)}</select></label><label>${t('valueCol')} <select id="pvV">${colOpts(p.v, true)}</select></label><label>${t('aggr')} <select id="pvA">${['sum', 'count', 'avg', 'min', 'max'].map(a => `<option value="${a}" ${p.a === a ? 'selected' : ''}>${t(a)}</option>`).join('')}</select></label><label>${t('splitBy')} <select id="pvS">${colOpts(p.s, true)}</select></label><label>${t('chart')} <select id="pvC">${['bar', 'line', 'pie'].map(a => `<option value="${a}" ${p.ch === a ? 'selected' : ''}>${t(a)}</option>`).join('')}</select></label></div>
+    return `${kpiCards()}<div class="card"><h3 style="margin-top:0">${t('stats')}</h3>${st || `<span class="mut">—</span>`}</div>
+    <div class="card"><h3 style="margin-top:0">${t('pivotT')}</h3><div class="row"><label>${t('groupBy')} <select id="pvG">${colOpts(p.g)}</select></label><label>${t('valueCol')} <select id="pvV">${colOpts(p.v, true)}</select></label><label>${t('aggr')} <select id="pvA">${['sum', 'count', 'avg', 'min', 'max'].map(a => `<option value="${a}" ${p.a === a ? 'selected' : ''}>${t(a)}</option>`).join('')}</select></label><label>${t('splitBy')} <select id="pvS">${colOpts(p.s, true)}</select></label><label>${t('dateGrp')} <select id="pvD">${[['none','dgNone'],['month','dgMonth'],['quarter','dgQuarter'],['year','dgYear']].map(([k,n]) => `<option value="${k}" ${p.dg === k ? 'selected' : ''}>${t(n)}</option>`).join('')}</select></label><label>${t('topN')} <input id="pvT" type="number" min="0" value="${p.top}" style="max-width:80px"></label><label class="chk"><input type="checkbox" id="pvK" ${p.stk ? 'checked' : ''}> ${t('stacked')}</label><label>${t('chart')} <select id="pvC">${['bar', 'hbar', 'line', 'pie', 'doughnut'].map(a => `<option value="${a}" ${p.ch === a ? 'selected' : ''}>${t(a)}</option>`).join('')}</select></label></div>
     ${pd ? `<canvas id="chart" height="110"></canvas><div class="grid" style="margin-top:10px;max-height:300px">${ptab}</div>` : ''}</div>
     <div class="card"><h3 style="margin-top:0">${t('outT')}</h3>${outs.length ? outs.map(x => `<div>${esc(S.ds.cols[x.c])}: ${x.o.slice(0, 12).map(i => `<a href="#" data-act="jumpCell" data-r="${i}" data-c="${x.c}">#${i + 1} (${esc(S.ds.rows[i][x.c])})</a>`).join(' , ')}</div>`).join('') : `<span class="mut">${t('outNone')}</span>`}</div>
     <div class="card"><h3 style="margin-top:0">${t('summaryT')}</h3>${summaryLines().map(l => `<div style="margin:4px 0">• ${esc(l)}</div>`).join('')}</div>`;
@@ -168,9 +164,9 @@ function vAnalyze() {
 function drawChart() {
   const cv = $('#chart'); if (!cv) return; const pd = pivotData(); if (!pd) return; if (S.chart) S.chart.destroy();
   const pal = [S.prefs.theme === 'dark' ? '#6c93ee' : '#0f1f3d', '#f5b82e', '#2e7dd6', '#1f9d63', '#d64545', '#8a5cd0', '#e07a2e', '#3bb3b3'];
-  const rows = pd.rows.slice(0, 20), ch = S.pv.ch;
-  const ds = ch === 'pie' || pd.cols.length <= 1 ? [{ label: S.ds.cols[S.pv.g], data: rows.map(r => r.total), backgroundColor: ch === 'pie' ? rows.map((_, i) => pal[i % 8]) : pal[0], borderColor: pal[0] }] : pd.cols.map((c, i) => ({ label: c || '', data: rows.map(r => r.vals[i]), backgroundColor: pal[i % 8], borderColor: pal[i % 8] }));
-  S.chart = new Chart(cv, { type: ch, data: { labels: rows.map(r => r.key), datasets: ds }, options: { animation: false, responsive: true, plugins: { legend: { display: ch === 'pie' || pd.cols.length > 1 } } } });
+  const ch = S.pv.ch, rows = pd.rows.slice(0, S.pv.dg !== 'none' ? 48 : 20), pie = ch === 'pie' || ch === 'doughnut';
+  const ds = pie || pd.cols.length <= 1 ? [{ label: S.ds.cols[S.pv.g], data: rows.map(r => r.total), backgroundColor: pie ? rows.map((_, i) => pal[i % 8]) : pal[0], borderColor: pal[0] }] : pd.cols.map((c, i) => ({ label: c || '', data: rows.map(r => r.vals[i]), backgroundColor: pal[i % 8], borderColor: pal[i % 8] }));
+  S.chart = new Chart(cv, { type: ch === 'hbar' ? 'bar' : ch, data: { labels: rows.map(r => r.key), datasets: ds }, options: Object.assign({ animation: false, responsive: true, plugins: { legend: { display: pie || pd.cols.length > 1 } } }, ch === 'hbar' ? { indexAxis: 'y' } : {}, S.pv.stk && !pie ? { scales: { x: { stacked: true }, y: { stacked: true } } } : {}) });
 }
 function vReport() {
   return `` + (!has('pro') ? needPro() : '') + (!has('pro') ? '' : needDs)(() => `<div class="card"><div class="fld"><label>${t('repName')}</label><input id="rpT" value="${esc(S.ds.name)}"></div><div class="fld"><label>${t('repLogo')}</label><input id="rpL" value="${esc(S.prefs.company || S.work.me)}"></div><div class="fld"><label>${t('repBy')}</label><input id="rpB"></div>
@@ -207,7 +203,7 @@ function vWork() {
   <div class="row"><input id="npN" placeholder="${esc(t('projName'))}"><input id="npC" placeholder="${esc(t('client'))}"><select id="npB"><option value="rec">${t('perRec')}</option><option value="hr">${t('perHour')}</option></select><input id="npR" type="number" step="any" placeholder="${esc(t('rate'))}" style="width:90px"><input id="npU" value="${esc(S.prefs.cur)}" style="width:70px" title="${esc(t('currency'))}"><input id="npT" type="number" placeholder="${esc(t('tax'))}" style="width:80px"><button class="b" data-act="newProj">${t('newProj')}</button></div></div>${body}`;
 }
 function vSettings() {
-  const L = S.lic || {}, P = S.prefs, B = window.BRAND || {}, sup = P.support || B.support, ad = P.anydesk || B.anydesk;
+  const L = S.lic || {}, P = S.prefs;
   const langs = [['ar', 'العربية'], ['en', 'English'], ['es', 'Español'], ['it', 'Italiano']];
   return `<div class="cols"><div class="card"><h3>${icon('settings')} ${t('general')}</h3>
   <div class="fld"><label>${t('lang')}</label><select id="langSel">${langs.map(([k, n]) => `<option value="${k}" ${S.lang === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
@@ -224,12 +220,185 @@ function vSettings() {
   <div class="fld" style="margin-top:12px"><label>${t('deviceCode')}</label><code class="big">${esc(S.dev)}</code> <button class="b g" data-act="copyDev" style="padding:7px 10px">${icon('copy')}</button></div>
   <div class="fld"><label>${t('newKey')}</label><textarea id="keyBox" dir="ltr" style="min-height:60px"></textarea></div><div class="row"><button class="b y" data-act="lkKey">${t('activate')}</button><button class="b g" data-act="lkRefresh2">${t('runCheck')} ↻</button></div></div>
   <div class="card"><h3>${icon('shield')} ${t('backup')}</h3><div class="mut" style="margin-bottom:10px">${t('privacy')}</div><div class="row"><button class="b" data-act="backup">${t('backupNow')}</button><button class="b g" data-act="restore">${t('restore')}</button></div></div>
-  <div class="card"><h3>${icon('user')} ${t('supportT')}</h3><div class="mut" style="margin-bottom:10px">${t('supportNote')}</div>
-  ${sup || ad ? `${sup ? `<div class="kv"><span>${t('supportPhone')}</span><b dir="ltr">${esc(sup)}</b></div>` : ''}${ad ? `<div class="kv"><span>${t('anydesk')}</span><b dir="ltr">${esc(ad)}</b></div>` : ''}` : ''}
-  <div class="fld" style="margin-top:10px"><label>${t('supportPhone')}</label><input id="pfSup" value="${esc(P.support)}" dir="ltr"></div><div class="fld"><label>${t('anydesk')}</label><input id="pfAd" value="${esc(P.anydesk)}" dir="ltr"></div></div>
   <div class="card"><h3>${icon('star')} ${t('about')}</h3><div class="kv"><span>${t('app')}</span><b>${t('version')} ${esc(S.ver)}</b></div><div class="kv"><span>Roma Tech</span><span>© 2026</span></div></div></div>`;
 }
-const VIEWS = { home: vHome, data: vData, clean: vClean, check: vCheck, entry: vEntry, analyze: vAnalyze, report: vReport, work: vWork, settings: vSettings };
+/* ===== v1.1 additions ===== */
+const Ops = window.Ops;
+Object.assign(S, { flt: [], hide: [], rec: { on: false, steps: [] }, recipes: [], oc: {}, lk: { other: '', cols: [] }, fk: 'arith', clus: null, imp: null });
+Object.assign(S.pv, { dg: 'none', top: 0, stk: false });
+const V = id => { const e = $('#' + id); return e ? e.value : ''; };
+const CK = id => { const e = $('#' + id); return !!(e && e.checked); };
+const MS = cls => $$('.' + cls + ':checked').map(x => x.value);
+const sel = (id, none, sv) => `<select id="${id}">${none ? '<option value="">—</option>' : ''}${S.ds.cols.map(c => `<option value="${esc(c)}" ${sv === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>`;
+const multi = cls => `<div class="chips">${S.ds.cols.map(c => `<label class="chk"><input type="checkbox" class="${cls}" value="${esc(c)}"> ${esc(c)}</label>`).join('')}</div>`;
+const CONDS = ['contains', 'notcontains', 'eq', 'neq', 'starts', 'ends', 'gt', 'lt', 'ge', 'le', 'empty', 'notempty', 'dup', 'after', 'before'];
+const condSel = (id, noDup) => `<select id="${id}">${CONDS.filter(x => !(noDup && x === 'dup')).map(x => `<option value="${x}">${t('c_' + x)}</option>`).join('')}</select>`;
+const STD = ['date', 'number', 'phone', 'name', 'upper', 'lower', 'title', 'special'];
+const STDK = { date: 'stdDate', number: 'stdNumber', phone: 'stdPhone', name: 'stdName', upper: 'stdUpper', lower: 'stdLower', title: 'stdTitle', special: 'stdSpecial' };
+async function runOp(op) {
+  if (!S.ds) return;
+  if (op.other && !S.oc[op.other]) S.oc[op.other] = await store.get('ds_' + op.other);
+  snap(); const r = Ops.apply(S.ds, op, { lang: S.lang, getDs: id => S.oc[id] });
+  if (r.info === 'missing') { S.hist.pop(); say(t('noOther'), 'warn'); return render(); }
+  S.ds.cols = r.cols; S.ds.rows = r.rows;
+  if (S.rec.on && !op.other) S.rec.steps.push(op);
+  await saveDs(); S.dupGroups = null; S.ck = {}; S.flt = [];
+  say(t('done') + (r.info !== '' && r.info != null && !isNaN(+r.info) ? ': ' + r.info : '')); render();
+}
+function fFields(k) {
+  const c = (id, n) => `<label>${n} ${sel(id)}</label>`;
+  switch (k) {
+    case 'arith': return c('fa_a', t('colA')) + `<select id="fa_o">${['+', '-', '*', '/'].map(o => `<option>${o}</option>`).join('')}</select><label>${t('colB')} ${sel('fa_b', true)}</label><label>${t('constant')} <input id="fa_k" style="max-width:110px" dir="ltr"></label>`;
+    case 'percent': return c('fa_a', t('colA')) + c('fa_b', t('colB'));
+    case 'concat': return multi('fa_m') + `<label>${t('mergeSep')} <input id="fa_s" value=" " style="max-width:90px"></label>`;
+    case 'len': case 'age': return c('fa_a', t('selCol'));
+    case 'datepart': return c('fa_a', t('selCol')) + `<select id="fa_p">${['year', 'month', 'monthname', 'day', 'ym'].map(x => `<option value="${x}">${t({ year: 'pYear', month: 'pMonth', monthname: 'pMonthName', day: 'pDay', ym: 'pYm' }[x])}</option>`).join('')}</select>`;
+    case 'if': return c('fa_a', t('selCol')) + condSel('fa_c', true) + `<input id="fa_v" placeholder="${esc(t('value'))}" style="max-width:130px"><label>${t('thenV')} <input id="fa_t" style="max-width:130px"></label><label>${t('elseV')} <input id="fa_e" style="max-width:130px"></label>`;
+    case 'round': return c('fa_a', t('selCol')) + `<label>${t('decimals')} <input id="fa_d" type="number" value="2" min="0" max="8" style="max-width:80px"></label>`;
+  } return '';
+}
+function buildF(k) {
+  const a = { col: V('fa_a') };
+  switch (k) {
+    case 'arith': { const b = V('fa_k') !== '' ? { v: V('fa_k') } : { col: V('fa_b') }; if (b.col === '') return null; return { kind: 'arith', a, o: V('fa_o'), b }; }
+    case 'percent': return { kind: 'percent', a, b: { col: V('fa_b') } };
+    case 'concat': { const m = MS('fa_m'); if (m.length < 2) return null; return { kind: 'concat', parts: m.map(x => ({ col: x })), sep: V('fa_s') }; }
+    case 'len': return { kind: 'len', a }; case 'age': return { kind: 'age', a };
+    case 'datepart': return { kind: 'datepart', a, part: V('fa_p') };
+    case 'if': return { kind: 'if', a, op: V('fa_c'), val: V('fa_v'), then: V('fa_t'), else: V('fa_e') };
+    case 'round': return { kind: 'round', a, d: +V('fa_d') || 0 };
+  } return null;
+}
+function vTransform() {
+  return needDs(() => {
+    const others = S.idx.filter(d => d.id !== S.ds.id), fk = S.fk;
+    const R = S.rec;
+    const rec = `<div class="card"><h3 style="margin-top:0">${icon('transform')} ${t('rcT')}</h3>
+    ${R.on ? `<div class="msg warn">${t('rcRecording')} (${R.steps.length} ${t('rcSteps')})</div><div class="row"><input id="rcName" placeholder="${esc(t('rcName'))}"><button class="b y" data-act="rcSave">${t('rcSave')}</button><button class="b g" data-act="rcStop">${t('rcStop')}</button></div>` : `<div class="row"><button class="b" data-act="rcStart">● ${t('rcRec')}</button></div>`}
+    ${S.recipes.length ? S.recipes.map(r => `<div class="ds"><div><b>${esc(r.name)}</b> <span class="mut">${r.steps.length} ${t('rcSteps')}</span></div><div class="row" style="margin:0"><button class="b" data-act="rcRun" data-id="${r.id}">${t('rcApply')}</button><button class="b r" data-act="rcDel" data-id="${r.id}">${t('del')}</button></div></div>`).join('') : `<span class="mut">${t('rcEmpty')}</span>`}</div>`;
+    const lk = S.lk;
+    const clus = S.clus ? (S.clus.groups.length ? S.clus.groups.map((g, i) => `<div class="ds"><label class="chk"><input type="checkbox" class="clg" value="${i}" checked> <b>${g.count}</b></label><input id="clc_${i}" value="${esc(g.canon)}" style="max-width:200px"><span class="mut" style="flex:1">${esc(g.variants.join(' | '))}</span></div>`).join('') + `<div class="row"><button class="b y" data-act="clusApply">${t('clusApply')}</button></div>` : `<div class="msg">${t('clusNone')}</div>`) : '';
+    return `${rec}
+    <details class="card" open><summary>${t('colOps')}</summary><div class="row"><label>${t('selCol')} ${sel('co_c')}</label><input id="co_n" placeholder="${esc(t('newColName'))}"><button class="b" data-act="tfRename">${t('rename')}</button><button class="b g" data-act="tfDup">${t('dupCol')}</button><button class="b g" data-act="tfMove" data-d="-1">‹ ${t('moveL')}</button><button class="b g" data-act="tfMove" data-d="1">${t('moveR')} ›</button><button class="b r" data-act="tfDel">${t('delCol')}</button></div></details>
+    <details class="card"><summary>${t('splitT')}</summary><div class="row"><label>${t('selCol')} ${sel('sp_c')}</label><select id="sp_m"><option value="name">${t('splitName')}</option><option value="delim">${t('splitDelim')}</option></select><input id="sp_d" placeholder="${esc(t('delim'))}" style="max-width:170px" dir="ltr"><label class="chk"><input type="checkbox" id="sp_k"> ${t('keepOrig')}</label><button class="b y" data-act="tfSplit">${t('applyB')}</button></div></details>
+    <details class="card"><summary>${t('mergeT')}</summary>${multi('mg_c')}<div class="row"><input id="mg_n" placeholder="${esc(t('newColName'))}"><label>${t('mergeSep')} <input id="mg_s" value=" " style="max-width:80px"></label><label class="chk"><input type="checkbox" id="mg_d"> ${t('dropMerged')}</label><button class="b y" data-act="tfMerge">${t('applyB')}</button></div></details>
+    <details class="card"><summary>${t('frT')}</summary>${multi('fr_c')}<div class="mut">${t('allCols')}</div><div class="row"><input id="fr_f" placeholder="${esc(t('find'))}"><input id="fr_r" placeholder="${esc(t('replaceWith'))}"><select id="fr_m"><option value="contains">${t('mContains')}</option><option value="exact">${t('mExact')}</option><option value="regex">${t('mRegex')}</option></select><button class="b y" data-act="tfReplace">${t('applyB')}</button></div></details>
+    <details class="card"><summary>${t('fillT')}</summary>${multi('fi_c')}<div class="row"><select id="fi_m"><option value="down">${t('fillDown')}</option><option value="value">${t('fillValue')}</option></select><input id="fi_v" placeholder="${esc(t('value'))}"><button class="b y" data-act="tfFill">${t('applyB')}</button></div></details>
+    <details class="card"><summary>${t('stdT')}</summary>${multi('sd_c')}<div class="row"><select id="sd_k">${STD.map(k => `<option value="${k}">${t(STDK[k])}</option>`).join('')}</select><button class="b y" data-act="tfStd">${t('applyB')}</button></div></details>
+    <details class="card" ${S.clus ? 'open' : ''}><summary>${t('clusT')}</summary><div class="row"><label>${t('selCol')} ${sel('cl_c', false, S.clus && S.clus.col)}</label><label class="chk"><input type="checkbox" id="cl_f" ${S.clus && S.clus.fuzzy ? 'checked' : ''}> ${t('clusFuzzy')}</label><button class="b" data-act="clusFind">${t('clusFind')}</button></div>${clus}</details>
+    <details class="card" ${fk !== 'arith' ? 'open' : ''}><summary>${t('fmT')}</summary><div class="row"><select id="fkSel">${[['arith', 'fArith'], ['percent', 'fPercent'], ['concat', 'fConcat'], ['len', 'fLen'], ['age', 'fAge'], ['datepart', 'fDatePart'], ['if', 'fIf'], ['round', 'fRound']].map(([k, n]) => `<option value="${k}" ${fk === k ? 'selected' : ''}>${t(n)}</option>`).join('')}</select><input id="fm_n" placeholder="${esc(t('newColName'))}"></div><div class="row">${fFields(fk)}</div><div class="row"><button class="b y" data-act="tfFormula">${t('applyB')}</button></div></details>
+    <details class="card"><summary>${t('lkT')}</summary>${others.length ? `<div class="row"><label>${t('lkOther')} <select id="lk_o"><option value="">—</option>${others.map(d => `<option value="${d.id}" ${lk.other === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></label>${lk.other && lk.cols.length ? `<label>${t('lkKey')} ${sel('lk_k')}</label><label>${t('lkOtherKey')} <select id="lk_ok">${lk.cols.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select></label>` : ''}</div>${lk.other && lk.cols.length ? `<div class="mut">${t('lkTake')}</div><div class="chips">${lk.cols.map(c => `<label class="chk"><input type="checkbox" class="lk_t" value="${esc(c)}"> ${esc(c)}</label>`).join('')}</div><div class="row"><button class="b y" data-act="tfLookup">${t('applyB')}</button></div>` : ''}` : `<span class="mut">${t('noOther')}</span>`}</details>
+    <details class="card"><summary>${t('apT')}</summary>${others.length ? `<div class="row"><select id="ap_o">${others.map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select><button class="b y" data-act="tfAppend">${t('applyB')}</button></div>` : `<span class="mut">${t('noOther')}</span>`}</details>`;
+  });
+}
+function entryFld(c, i) {
+  const E = S.entry, cf = (S.ds.cfg || {})[c] || {}; let val = E.vals[i];
+  if (val == null || val === '') { if (cf.auto) { const m = S.ds.rows.reduce((a, r) => { const n = C.toNum(r[i]); return isNaN(n) ? a : Math.max(a, n); }, 0); val = String(m + 1); } else val = cf.def || ''; }
+  const bad = E.bad.includes(i) ? 'bad' : '';
+  let inp;
+  if (cf.list) { const L = cf.list.split(',').map(x => x.trim()).filter(Boolean); inp = `<select class="ef" data-c="${i}"><option value=""></option>${L.map(x => `<option ${x === val ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`; }
+  else inp = `<input class="ef" data-c="${i}" value="${esc(val)}" autocomplete="off" ${cf.mask ? `data-mask="${cf.mask}" inputmode="numeric" dir="ltr"` : ''}>`;
+  return `<div class="fld ${bad}"><label>${esc(c)}</label>${inp}</div>`;
+}
+function entryCfgCard() {
+  const rows = S.ds.cols.map((c, i) => { const cf = (S.ds.cfg || {})[c] || {}; return `<tr><td style="padding:6px 8px">${esc(c)}</td><td><input id="cs_l_${i}" value="${esc(cf.list || '')}" placeholder="${esc(t('csList'))}"></td><td><input id="cs_d_${i}" value="${esc(cf.def || '')}" style="max-width:120px"></td><td style="text-align:center"><input type="checkbox" id="cs_a_${i}" ${cf.auto ? 'checked' : ''}></td><td><select id="cs_m_${i}">${[['', 'mNone'], ['phone', 'mPhone'], ['nid', 'mNid'], ['digits', 'mDigits']].map(([k, n]) => `<option value="${k}" ${cf.mask === k ? 'selected' : ''}>${t(n)}</option>`).join('')}</select></td></tr>`; }).join('');
+  return `<details class="card"><summary>${t('csT')}</summary><div class="grid" style="max-height:none"><table><thead><tr><th>${t('colName')}</th><th>${t('csList')}</th><th>${t('csDef')}</th><th>${t('csAuto')}</th><th>${t('csMask')}</th></tr></thead><tbody>${rows}</tbody></table></div><div class="row" style="margin-top:10px"><button class="b y" data-act="csSave">${t('csSave')}</button></div></details>`;
+}
+/* import */
+function decodeCsv(u, enc) { if (enc === 'auto') { try { return new TextDecoder('utf-8', { fatal: true }).decode(u).replace(/^\uFEFF/, ''); } catch (e) { enc = 'windows-1256'; } } return new TextDecoder(enc).decode(u).replace(/^\uFEFF/, ''); }
+function readAoa(imp) {
+  const key = imp.sheet + '|' + imp.enc; if (imp.cache && imp.cache.key === key) return imp.cache;
+  let wb; if (imp.csv) wb = XLSX.read(decodeCsv(imp.u, imp.enc), { type: 'string', raw: true }); else wb = imp.wb || (imp.wb = XLSX.read(imp.u, { type: 'array', cellDates: true }));
+  const sn = imp.sheet && wb.SheetNames.includes(imp.sheet) ? imp.sheet : wb.SheetNames[0];
+  imp.cache = { key, sheets: wb.SheetNames, aoa: XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: '' }) }; return imp.cache;
+}
+function importPanel() {
+  const I = S.imp; if (!I) return ''; const r = readAoa(I), n = +I.hdr || 0, a = r.aoa.slice(Math.max(0, n - 1));
+  return `<div class="card"><h3 style="margin-top:0">${icon('upload')} ${t('imT')}</h3><div class="row"><span class="mut">${t('imFile')}: <b>${esc(I.name)}</b></span>${I.csv ? '' : `<label>${t('imSheet')} <select id="im_s">${r.sheets.map(s => `<option ${s === (I.sheet || r.sheets[0]) ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></label>`}<label>${t('imHeaderRow')} <input id="im_h" type="number" min="0" value="${n}" style="max-width:80px"></label>${I.csv ? `<label>${t('imEnc')} <select id="im_e">${[['auto', 'Auto'], ['utf-8', 'UTF-8'], ['windows-1256', t('imWin')]].map(([k, v]) => `<option value="${k}" ${I.enc === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>` : ''}</div>
+  <div class="grid" style="max-height:200px"><table><tbody>${a.slice(0, 6).map(row => `<tr>${row.slice(0, 12).map(c => `<td style="padding:5px 8px">${esc(c instanceof Date ? C.isoDate(c) : c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="row" style="margin-top:10px"><button class="b y" data-act="imGo">${t('imGo')}</button><button class="b g" data-act="imCancel">${t('del') === 'مسح' ? 'إلغاء' : (S.lang === 'es' ? 'Cancelar' : S.lang === 'it' ? 'Annulla' : 'Cancel')}</button></div></div>`;
+}
+async function importFile(opts) {
+  let f; if (N) f = await N.openFile(); else return; if (!f) return;
+  const I = { name: f.name.replace(/\.[^.]+$/, ''), csv: /\.(csv|txt)$/i.test(f.name), u: b64ToBytes(f.b64), enc: 'auto', sheet: '', hdr: 1 }; const r = readAoa(I);
+  if (opts || (!I.csv && r.sheets.length > 1)) { S.imp = I; S.tab = 'data'; return render(); }
+  await adopt(fromAOA(r.aoa, true, I.name));
+}
+/* filter / hide */
+function filterBar() {
+  const ds = S.ds, chips = S.flt.map(c => `<span class="tag">${esc(c.col)} ${t('c_' + c.op)} ${esc(c.val || '')}</span>`).join(' ');
+  return `<div class="row"><span class="mut">${icon('filter')} ${t('fltT')}</span><select id="fl_c">${ds.cols.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select>${condSel('fl_o')}<input id="fl_v" style="max-width:150px"><button class="b" data-act="fltApply">${t('fltAdd')}</button>${S.flt.length ? `<button class="b g" data-act="fltClear">${t('fltClear')}</button>` : ''}
+  <details class="dd"><summary class="b g">${t('hideCols')}</summary><div>${ds.cols.map(c => `<label class="chk"><input type="checkbox" class="hv" value="${esc(c)}" ${S.hide.includes(c) ? '' : 'checked'}> ${esc(c)}</label>`).join('')}</div></details></div>
+  ${S.flt.length ? `<div class="row">${chips}<button class="b g" data-act="fltKeep">${t('fltKeep')}</button><button class="b r" data-act="fltDelete">${t('fltDelete')}</button></div>` : ''}`;
+}
+/* excel */
+async function xlsxStyled(ds) {
+  const wb = new ExcelJS.Workbook(); wb.creator = 'Roma DataWorks';
+  const nm = (ds.name || 'Data').replace(/[\\\/?*\[\]:]/g, '_').slice(0, 28) || 'Data';
+  const hdr = ws => { const h = ws.getRow(1); h.height = 22; h.eachCell(c => { c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF13295A' } }; c.alignment = { vertical: 'middle', horizontal: 'center' }; }); };
+  const ws = wb.addWorksheet(nm, { views: [{ state: 'frozen', ySplit: 1, rightToLeft: rtl() }] });
+  ws.addRow(ds.cols); const types = ds.cols.map((_, i) => C.detectType(ds.rows.map(r => r[i])));
+  ds.rows.forEach(r => ws.addRow(r.map((v, i) => { if (v === '' || v == null) return null; if (types[i] === 'number') { const n = C.toNum(v); return isNaN(n) ? v : n; } if (types[i] === 'date') { const d = C.parseDate(v); return d || v; } return v; })));
+  ds.cols.forEach((c, i) => { const col = ws.getColumn(i + 1); let w = String(c).length; ds.rows.slice(0, 500).forEach(r => { w = Math.max(w, String(r[i] == null ? '' : r[i]).length); }); col.width = Math.min(50, Math.max(9, w + 4)); if (types[i] === 'date') col.numFmt = 'yyyy-mm-dd'; });
+  hdr(ws); const thin = { style: 'thin', color: { argb: 'FFD5DAE5' } };
+  ws.eachRow((row, n) => { row.eachCell({ includeEmpty: true }, c => { c.border = { top: thin, bottom: thin, left: thin, right: thin }; if (n > 1 && n % 2 === 1) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF4F6FB' } }; }); });
+  ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: ds.cols.length } };
+  const pd = pivotData();
+  if (pd) { const p2 = wb.addWorksheet(t('sheetPivot'), { views: [{ rightToLeft: rtl() }] }); p2.addRow([ds.cols[S.pv.g]].concat(pd.cols.map(c => c || t('total'))).concat(pd.cols.length > 1 ? [t('total')] : [])); pd.rows.forEach(r => p2.addRow([r.key].concat(r.vals).concat(pd.cols.length > 1 ? [r.total] : []))); p2.columns.forEach(c => { c.width = 18; }); hdr(p2); }
+  return new Uint8Array(await wb.xlsx.writeBuffer());
+}
+function kpiCards() {
+  const ds = S.ds, cells = ds.rows.length * ds.cols.length || 1, empty = ds.rows.reduce((a, r) => a + r.filter(c => !C.trimAll(c == null ? '' : c)).length, 0), nc = numCols(), k = nc[0];
+  const cards = [[ds.rows.length, t('kRows')], [Math.round(empty / cells * 1000) / 10 + '%', t('opEmpty')]];
+  if (k) { cards.push([C.fmt(k.st.sum, S.lang), t('sum') + ': ' + ds.cols[k.i]]); cards.push([C.fmt(k.st.mean, S.lang), t('mean') + ': ' + ds.cols[k.i]]); }
+  return `<div class="kpis">${cards.map(c => `<div class="kpi"><div><b style="font-size:20px">${esc(c[0])}</b><span>${esc(c[1])}</span></div></div>`).join('')}</div>`;
+}
+const A2 = {
+  async tfRename() { const n = V('co_n').trim(); if (!n) return; return runOp({ op: 'rename', col: V('co_c'), name: n }); },
+  tfDup() { return runOp({ op: 'dup', col: V('co_c') }); },
+  tfMove(el) { const i = S.ds.cols.indexOf(V('co_c')); return runOp({ op: 'move', col: V('co_c'), to: i + (+el.dataset.d) }); },
+  tfDel() { if (confirm(t('confirmDel'))) return runOp({ op: 'delete', cols: [V('co_c')] }); },
+  tfSplit() { return runOp({ op: 'split', col: V('sp_c'), mode: V('sp_m'), delim: V('sp_d') || ' ', keep: CK('sp_k') }); },
+  tfMerge() { const c = MS('mg_c'); if (c.length < 2) return; return runOp({ op: 'merge', cols: c, name: V('mg_n'), sep: V('mg_s'), drop: CK('mg_d') }); },
+  tfReplace() { if (!V('fr_f')) return; return runOp({ op: 'replace', cols: MS('fr_c'), find: V('fr_f'), repl: V('fr_r'), mode: V('fr_m') }); },
+  tfFill() { const c = MS('fi_c'); if (!c.length) return; return runOp({ op: 'fill', cols: c, mode: V('fi_m'), value: V('fi_v') }); },
+  tfStd() { const c = MS('sd_c'); if (!c.length) return; return runOp({ op: 'standardize', cols: c, kind: V('sd_k') }); },
+  clusFind() { const col = V('cl_c'), i = S.ds.cols.indexOf(col), fz = CK('cl_f'); S.clus = { col, fuzzy: fz, groups: Ops.cluster(S.ds.rows.map(r => r[i]), fz) }; render(); },
+  async clusApply() { const map = {}; MS('clg').forEach(i => { const g = S.clus.groups[+i], canon = V('clc_' + i) || g.canon; g.variants.forEach(v => { if (v !== canon) map[v] = canon; }); }); const col = S.clus.col; S.clus = null; return runOp({ op: 'mapvals', col, map }); },
+  tfFormula() { const f = buildF(S.fk); if (!f) return; return runOp({ op: 'formula', name: V('fm_n') || undefined, f }); },
+  tfLookup() { const take = MS('lk_t'); if (!take.length) return; return runOp({ op: 'lookup', other: S.lk.other, key: V('lk_k'), otherKey: V('lk_ok'), take }); },
+  tfAppend() { return runOp({ op: 'append', other: V('ap_o') }); },
+  rcStart() { S.rec = { on: true, steps: [] }; render(); },
+  rcStop() { S.rec = { on: false, steps: [] }; render(); },
+  async rcSave() { if (!S.rec.steps.length) { S.rec = { on: false, steps: [] }; return render(); } S.recipes.push({ id: uid(), name: V('rcName') || 'Recipe ' + (S.recipes.length + 1), steps: S.rec.steps }); S.rec = { on: false, steps: [] }; await store.set('recipes', S.recipes); say(t('done')); render(); },
+  async rcDel(el) { S.recipes = S.recipes.filter(r => r.id !== el.dataset.id); await store.set('recipes', S.recipes); render(); },
+  async rcRun(el) { const r = S.recipes.find(x => x.id === el.dataset.id); if (!r || !S.ds) return; snap(); let ds = S.ds; for (const op of r.steps) { const o = Ops.apply(ds, op, { lang: S.lang, getDs: () => null }); ds = { cols: o.cols, rows: o.rows }; } S.ds.cols = ds.cols; S.ds.rows = ds.rows; await saveDs(); S.ck = {}; say(t('done') + ': ' + r.name); render(); },
+  fltApply() { const o = V('fl_o'); S.flt.push({ col: V('fl_c'), op: o, val: V('fl_v') }); S.page = 0; render(); },
+  fltClear() { S.flt = []; S.page = 0; render(); },
+  fltKeep() { const conds = S.flt.slice(); return runOp({ op: 'keep', conds }).then(() => { S.flt = []; render(); }); },
+  fltDelete() { const conds = S.flt.slice(); return runOp({ op: 'keep', conds, invert: true }).then(() => { S.flt = []; render(); }); },
+  sortCol(el) { return runOp({ op: 'sort', col: S.ds.cols[+el.dataset.c], dir: el.dataset.dir }); },
+  async csSave() { const cfg = {}; S.ds.cols.forEach((c, i) => { const o = { list: V('cs_l_' + i).trim(), def: V('cs_d_' + i), auto: CK('cs_a_' + i), mask: V('cs_m_' + i) }; if (o.list || o.def || o.auto || o.mask) cfg[c] = o; }); S.ds.cfg = cfg; await saveDs(); say(t('done')); render(); },
+  async tplNew(el) { const k = el.dataset.k, T = Ops.TEMPLATES[k]; if (!T) return; const cols = (T.cols[S.lang] || T.cols.en).slice(), en = T.cols.en, cfg = {}, rules = {};
+    Object.keys(T.rules).forEach(i => { const ty = T.rules[i]; rules[cols[i]] = ty; if (ty === 'nid' || ty === 'phone') cfg[cols[i]] = { mask: ty, list: '', def: '', auto: false }; });
+    if (T.auto != null) cfg[cols[T.auto]] = Object.assign(cfg[cols[T.auto]] || {}, { auto: true });
+    const ds = { id: uid(), name: t('tpl_' + k), cols, rows: [], created: Date.now(), cfg, rules }; S.imp = null; await adopt(ds); S.tab = 'entry'; render(); },
+  imGo() { const I = S.imp, r = readAoa(I), n = +I.hdr || 0, a = r.aoa.slice(Math.max(0, n - 1)); S.imp = null; return adopt(fromAOA(a, n > 0, I.name)); },
+  imCancel() { S.imp = null; render(); },
+  importOpts() { return importFile(true); }
+};
+async function change2(el) {
+  const id = el.id;
+  if (id === 'fkSel') { S.fk = el.value; render(); return true; }
+  if (id === 'lk_o') { S.lk = { other: el.value, cols: [] }; if (el.value) { S.oc[el.value] = await store.get('ds_' + el.value); S.lk.cols = S.oc[el.value] ? S.oc[el.value].cols : []; } render(); return true; }
+  if (id === 'im_s') { S.imp.sheet = el.value; render(); return true; }
+  if (id === 'im_h') { S.imp.hdr = +el.value || 0; render(); return true; }
+  if (id === 'im_e') { S.imp.enc = el.value; render(); return true; }
+  if (el.classList.contains('hv')) { S.hide = $$('.hv').filter(x => !x.checked).map(x => x.value); S.page = 0; const open = $('.dd') && $('.dd').open; render(); if (open) $('.dd').open = true; return true; }
+  if (id === 'pvD') { S.pv.dg = el.value; render(); return true; } if (id === 'pvT') { S.pv.top = +el.value || 0; render(); return true; } if (id === 'pvK') { S.pv.stk = el.checked; render(); return true; }
+  return false;
+}
+
+const VIEWS = { transform: vTransform, home: vHome, data: vData, clean: vClean, check: vCheck, entry: vEntry, analyze: vAnalyze, report: vReport, work: vWork, settings: vSettings };
 function vLock() {
   const L = S.lic || {}, st = L.state || 'offline', msgKey = { pending: 'st_pending', expired: 'st_expired', suspended: 'st_suspended', offline: 'st_offline', bad: 'st_bad' }[st] || 'st_offline';
   const langs = [['ar', 'العربية'], ['en', 'English'], ['es', 'Español'], ['it', 'Italiano']];
@@ -246,7 +415,7 @@ function render(keepEntry, focusC) {
   applyTheme();
   if (locked()) { document.documentElement.lang = S.lang; document.documentElement.dir = rtl() ? 'rtl' : 'ltr'; $('#app').innerHTML = vLock(); return; }
   document.documentElement.lang = S.lang; document.documentElement.dir = rtl() ? 'rtl' : 'ltr';
-  const grp = { work: ['home', 'data', 'clean', 'check', 'entry'], gInsight: ['analyze', 'report'], gBiz: ['work', 'settings'] };
+  const grp = { work: ['home', 'data', 'transform', 'clean', 'check', 'entry'], gInsight: ['analyze', 'report'], gBiz: ['work', 'settings'] };
   const nav = Object.keys(grp).map(g => `<div class="ngrp">${g === 'work' ? t('gWork') : t(g)}</div>` + grp[g].map(k => `<button class="nv ${S.tab === k ? 'on' : ''}" data-tab="${k}">${icon(k)}<span>${t(k)}</span></button>`).join('')).join('');
   const L = S.lic || {};
   $('#app').innerHTML = `<div class="shell"><aside class="side"><div class="brand">${LOGO}<div><b>${t('app')}</b><small>${t('tag')}</small></div></div>${nav}<div class="sp"></div><div class="planbox"><b>${icon('star')} ${esc(L.plan || t('activated'))}</b><span>${L.days != null ? t('daysLeft', { n: L.days }) : t('activated')}</span></div></aside>
@@ -265,12 +434,12 @@ async function runClean() {
   await saveDs(); say(t('done') + ': ' + ch + ' ' + t('changed') + (rm ? ', ' + rm + ' ' + t('removed') : '')); render();
 }
 async function act(a, el) {
-  const d = el.dataset;
+  const d = el.dataset; if (A2[a]) return A2[a](el);
   switch (a) {
     case 'import': return importFile();
     case 'goPaste': S.tab = 'data'; S.ds = null; return render();
     case 'pasteGo': return pasteConvert();
-    case 'openDs': S.ds = await store.get('ds_' + d.id); S.hist = []; S.page = 0; S.ck = {}; S.dupGroups = null; S.entry = { mode: 'normal', pass: 1, first: null, vals: [], bad: [], n: 0, ok: 0, t0: 0 }; S.tab = 'data'; return render();
+    case 'openDs': S.ds = await store.get('ds_' + d.id); S.hist = []; S.page = 0; S.ck = {}; S.flt = []; S.hide = []; S.clus = null; S.dupGroups = null; S.entry = { mode: 'normal', pass: 1, first: null, vals: [], bad: [], n: 0, ok: 0, t0: 0 }; S.tab = 'data'; return render();
     case 'renDs': { const n = prompt(t('rename'), (S.idx.find(x => x.id === d.id) || {}).name); if (n) { const m = S.idx.find(x => x.id === d.id); m.name = n; const ds = await store.get('ds_' + d.id); ds.name = n; await store.set('ds_' + d.id, ds); if (S.ds && S.ds.id === d.id) S.ds.name = n; await store.set('index', S.idx); render(); } return; }
     case 'delDs': if (confirm(t('confirmDel'))) { await store.del('ds_' + d.id); S.idx = S.idx.filter(x => x.id !== d.id); await store.set('index', S.idx); if (S.ds && S.ds.id === d.id) S.ds = null; render(); } return;
     case 'exportXlsx': return exportAs('xlsx'); case 'exportCsv': return exportAs('csv');
@@ -320,13 +489,11 @@ async function makeInvoice() {
 /* ---------- events ---------- */
 document.addEventListener('click', e => { const tb = e.target.closest('[data-tab]'); if (tb) { S.tab = tb.dataset.tab; S.msg = ''; return render(); } const a = e.target.closest('[data-act]'); if (a) { e.preventDefault(); act(a.dataset.act, a); } });
 document.addEventListener('change', async e => {
-  const el = e.target;
+  const el = e.target; if (await change2(el)) return;
   if (el.id === 'pfTheme') { S.prefs.theme = el.value; await savePrefs(); return render(); }
   if (el.id === 'pfCur') { S.prefs.cur = el.value.trim() || 'EGP'; await savePrefs(); }
   if (el.id === 'pfDate') { S.prefs.dfmt = el.value; await savePrefs(); return render(); }
   if (el.id === 'pfCo') { S.prefs.company = el.value; await savePrefs(); }
-  if (el.id === 'pfSup') { S.prefs.support = el.value; await savePrefs(); }
-  if (el.id === 'pfAd') { S.prefs.anydesk = el.value; await savePrefs(); }
   if (el.id === 'langSel') { S.lang = el.value; await store.set('settings', { lang: S.lang }); return render(); }
   if (el.id === 'eMode') { S.entry = { mode: el.value, pass: 1, first: null, vals: [], bad: [], n: S.entry.n, ok: S.entry.ok, t0: S.entry.t0 }; return render(); }
   if (el.id === 'clAll' || el.id === 'dpAll') { $$('.' + el.id.slice(0, 2) + 'c').forEach(x => x.checked = false); }
@@ -336,17 +503,17 @@ document.addEventListener('change', async e => {
   if (el.id === 'meN') { S.work.me = el.value; await store.set('work', S.work); }
   if (el.dataset && el.dataset.r != null && el.closest('td')) { const r = +el.dataset.r, c = +el.dataset.c; if (S.ds.rows[r][c] !== el.value) { snap(); S.ds.rows[r][c] = el.value; await saveDs(); } }
 });
-document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; S.page = 0; const pos = e.target.selectionStart; render(); const q = $('#q'); q.focus(); q.setSelectionRange(pos, pos); } });
+document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.mask) { const mx = { phone: 11, nid: 14 }[e.target.dataset.mask] || 40; e.target.value = C.digits(e.target.value).replace(/\D/g, '').slice(0, mx); return; } if (e.target.id === 'q') { S.q = e.target.value; S.page = 0; const pos = e.target.selectionStart; render(); const q = $('#q'); q.focus(); q.setSelectionRange(pos, pos); } });
 document.addEventListener('keydown', e => {
   if (!e.target.classList || !e.target.classList.contains('ef')) return;
   if (e.key === 'Enter') { e.preventDefault(); const f = $$('.ef'), i = f.indexOf(e.target); if (e.ctrlKey || i === f.length - 1) { S.entry.vals = entryCollect(); entrySave(); } else f[i + 1].focus(); }
 });
 async function boot() {
   const st = await store.get('settings'); if (st && st.lang) S.lang = st.lang; else if (!N) S.lang = (navigator.language || 'ar').slice(0, 2); if (!window.I18N[S.lang]) S.lang = 'ar';
-  const pf = await store.get('prefs'); if (pf) Object.assign(S.prefs, pf); applyTheme();
+  const pf = await store.get('prefs'); if (pf) Object.assign(S.prefs, pf); delete S.prefs.support; delete S.prefs.anydesk; { const rc = await store.get('recipes'); if (rc) S.recipes = rc; } applyTheme();
   S.idx = (await store.get('index')) || []; const w = await store.get('work'); if (w) S.work = w;
   if (N) { S.dev = await N.device(); S.ver = await N.version(); S.lic = await N.licState(); render(); await licRefresh(); setInterval(async () => { const was = S.lic.locked; if (!was && Date.now() - (S.lastRef || 0) < 3600000) return; S.lastRef = Date.now(); await licRefresh(); if (was || S.lic.locked) { if (!document.activeElement || !['TEXTAREA', 'INPUT'].includes(document.activeElement.tagName)) render(); } }, 40000); } else { S.dev = 'XXXX-XXXX-XXXX-XXXX'; S.ver = 'web'; }
-  window.__dw = { licRefresh, S, render, act, adopt, fromAOA, store, t }; render();
+  window.__dw = { xlsxStyled, runOp, licRefresh, S, render, act, adopt, fromAOA, store, t }; render();
 }
 boot();
 })();

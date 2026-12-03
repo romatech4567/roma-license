@@ -71,3 +71,12 @@ canvas{max-height:340px}
 .lp input{width:100%}.lp .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
 @media(max-width:900px){.lock{grid-template-columns:1fr}.bp{display:none}.side{width:78px}.side .brand div,.side .ngrp,.side .nv span,.planbox{display:none}.side button.nv{justify-content:center}}
 @media print{.side,.top{display:none}}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0}
+details.card>summary{cursor:pointer;font-weight:700;font-size:15px;list-style:none;display:flex;align-items:center;gap:8px}
+details.card>summary::before{content:'›';display:inline-block;transition:transform .15s;font-size:18px}
+details.card[open]>summary::before{transform:rotate(90deg)}
+details.card[open]>summary{margin-bottom:12px}
+[dir=rtl] details.card>summary::before{content:'‹'}[dir=rtl] details.card[open]>summary::before{transform:rotate(-90deg)}
+.dd{position:relative;display:inline-block}.dd>summary{cursor:pointer;list-style:none}.dd>div{position:absolute;z-index:6;background:var(--surface);border:1px solid var(--bd);border-radius:10px;padding:10px;max-height:260px;overflow:auto;min-width:200px;inset-inline-start:0;box-shadow:0 8px 24px #0002}.dd .chk{display:flex}
+.srt{cursor:pointer;opacity:.35;font-size:9px;margin-inline-start:4px}.srt:hover{opacity:1;color:var(--acc)}

@@ -1,5 +1,5 @@
 /* جاهز للطبع — خدمة العمل أوفلاين */
-var CACHE = 'print-ready-v3';
+var CACHE = 'print-ready-v4';
 var ASSETS = [
   './',
   'index.html',

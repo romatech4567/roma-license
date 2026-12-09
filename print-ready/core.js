@@ -269,7 +269,34 @@
     });
   };
 
-  App.download = function (blob, filename) {
+  // حفظ الملف جوه تطبيق الأندرويد لو موجود (WebView مش بينزّل blob)
+  App.hasNativeSave = function () {
+    return !!(window.PrintReadyNative && window.PrintReadyNative.saveBegin);
+  };
+
+  App.saveNative = async function (blob, filename, share) {
+    var buf = new Uint8Array(await blob.arrayBuffer());
+    var chunk = 196608;
+    window.PrintReadyNative.saveBegin(filename, blob.type || 'application/octet-stream', !!share);
+    for (var i = 0; i < buf.length; i += chunk) {
+      window.PrintReadyNative.saveChunk(App.b64(buf.subarray(i, i + chunk)));
+      if (i % (chunk * 16) === 0 && App.frame) await App.frame();
+    }
+    window.PrintReadyNative.saveEnd();
+  };
+
+  App.b64 = function (bytes) {
+    var out = '';
+    for (var i = 0; i < bytes.length; i += 8192) {
+      out += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+    }
+    return btoa(out);
+  };
+
+  App.download = async function (blob, filename) {
+    if (App.hasNativeSave()) {
+      try { await App.saveNative(blob, filename, false); return; } catch (e) { }
+    }
     if (navigator.msSaveOrOpenBlob) { navigator.msSaveOrOpenBlob(blob, filename); return; }
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');

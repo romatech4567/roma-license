@@ -201,7 +201,20 @@
   };
 
   Ex.share = async function () {
-    if (!navigator.canShare) { App.toast('المشاركة مش مدعومة هنا، نزّلي الملف وابعتيها'); return; }
+    if (App.hasNativeSave()) {
+      App.busy(true, 'بنجهّز للمشاركة…');
+      try {
+        var nres = await Ex.pdf({ noDownload: true });
+        if (!nres) { App.busy(false); return; }
+        App.busy(false);
+        await App.saveNative(nres.blob, nres.name, true);
+      } catch (e) {
+        App.busy(false);
+        App.toast('مش قدرت أشارك الملف');
+      }
+      return;
+    }
+    if (!navigator.canShare) { App.toast('المشاركة مش بدعمها المتصفح ده، نزّلي الملف وابعتيها'); return; }
     App.busy(true, 'بنجهّز للمشاركة…');
     try {
       var res = await Ex.pdf({ noDownload: true });

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12594a">
+<meta name="description" content="حوّلي صورك وملفات الـPDF لملف PDF واحد بمقاس A4 جاهز للطبع. كل حاجة على جهازك، مفيش رفع على نت.">
+<title>جاهز للطبع</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖨️</text></svg>">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">🖨️</span>
+    <div class="brandText">
+      <h1>جاهز للطبع</h1>
+      <p>صور و PDF من موبايلك → ملف واحد جاهز للمكتبة</p>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="panel">
+    <div class="dropzone" id="dropzone">
+      <div class="dzIcon" aria-hidden="true">＋</div>
+      <button class="btn primary big" id="addBtn" type="button">أضيفي صور أو PDF</button>
+      <p class="hint">JPG · PNG · PDF — أو اسحبي الملفات هنا</p>
+      <p class="privacy">🔒 الملفات تفضل على جهازك، مفيش رفع على نت</p>
+      <p class="privacy">المقاس النهائي A4 — ٢١٠×٢٩٧ مم</p>
+    </div>
+    <input id="fileInput" type="file" accept="image/*,application/pdf,.pdf" multiple hidden>
+  </section>
+
+  <section class="panel" id="settingsPanel" hidden>
+    <div class="settings">
+      <div class="field">
+        <span class="label">الهامش</span>
+        <div class="seg" id="marginSeg" role="group" aria-label="الهامش">
+          <button type="button" data-mm="0" class="on">بدون</button>
+          <button type="button" data-mm="5">٥ مم</button>
+          <button type="button" data-mm="10">١٠ مم</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="label">الصورة على الصفحة</span>
+        <div class="seg" id="fitSeg" role="group" aria-label="طريقة ملء الصفحة">
+          <button type="button" data-fit="contain" class="on">حسب المقاس</button>
+          <button type="button" data-fit="cover">ملء الصفحة</button>
+        </div>
+      </div>
+    </div>
+    <p class="hint fitHint" id="fitHint">«حسب المقاس» بيسيب الصورة كاملة، و«ملء الصفحة» بتقص الزيادة عشان مفيش حدود بيضا.</p>
+  </section>
+
+  <section class="panel" id="pagesPanel" hidden>
+    <div class="pagesHead">
+      <h2>الصفحات <span class="badge" id="countBadge">0</span></h2>
+      <button class="btn ghost small" id="clearBtn" type="button">مسح الكل</button>
+    </div>
+    <p class="hint sortHint">اسحبي الكارت (أو علامة ⠿) وافلتيه في مكانه عشان تغيّري الترتيب</p>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <div class="spacer"></div>
+</main>
+
+<div class="bottombar" id="bottombar" hidden>
+  <div class="bbInfo"><strong id="bbCount">0</strong> صفحة</div>
+  <div class="bbActions">
+    <button class="btn ghost" id="previewBtn" type="button">معاينة</button>
+    <button class="btn primary" id="exportBtn" type="button">تنزيل PDF</button>
+  </div>
+</div>
+
+<div class="modal" id="pickerModal" hidden>
+  <div class="sheet">
+    <header class="sheetHead">
+      <h3>اختاري الصفحات</h3>
+      <button class="btn ghost small" id="pickClose" type="button" aria-label="إغلاق">✕</button>
+    </header>
+    <p class="fname" id="pickerName"></p>
+    <div class="sheetTools">
+      <button class="btn ghost small" id="pickAll" type="button">الكل</button>
+      <button class="btn ghost small" id="pickNone" type="button">لا شيء</button>
+      <span class="hint" id="pickCount"></span>
+    </div>
+    <div class="pickGrid" id="pickGrid"></div>
+    <footer class="sheetFoot">
+      <button class="btn ghost" id="pickCancel" type="button">إلغاء</button>
+      <button class="btn primary" id="pickAdd" type="button">أضيفي</button>
+    </footer>
+  </div>
+</div>
+
+<div class="modal" id="previewModal" hidden>
+  <div class="sheet wide">
+    <header class="sheetHead">
+      <h3>معاينة A4</h3>
+      <button class="btn ghost small" id="previewClose" type="button">إغلاق</button>
+    </header>
+    <div class="previewBody" id="previewBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<div class="busy" id="busy" hidden>
+  <div class="spinner" aria-hidden="true"></div>
+  <span id="busyText">بنحضّر…</span>
+</div>
+
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="vendor/pdf.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,311 +1,286 @@
-/* جاهز للطبع — كل حاجة client-side: مفيش سيرفر، مفيش رفع ملفات */
+/* جاهز للطبع — الصفحات: إضافة، اختيار، ترتيب، محرّر الصفحة، كاميرا */
 (function () {
   'use strict';
+  var App = window.App, $ = App.$;
+  var MAX_EDGE = 3500;
 
-  var PDFLib = window.PDFLib;
-  var A4 = { w: 595.28, h: 841.89 };          // A4 بالنقط (pt)
-  var MM = 2.834645669;                        // مم → pt
-  var MAX_EDGE = 3508;                         // أقصى بعد للصورة (حوالي 300 dpi على A4)
-
-  if (window.pdfjsLib) {
-    window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
-  }
-
-  // ---------- state ----------
-  var state = { items: [], marginMm: 0, fit: 'contain' };
-  var sources = new Map();   // srcId -> { id, name, bytes, pdfjsDoc, pageCount }
-  var seq = 0;
-
-  // ---------- elements ----------
-  var $ = function (id) { return document.getElementById(id); };
-  var fileInput = $('fileInput'), addBtn = $('addBtn'), dropzone = $('dropzone');
-  var settingsPanel = $('settingsPanel'), pagesPanel = $('pagesPanel');
-  var grid = $('grid'), countBadge = $('countBadge'), bottombar = $('bottombar'), bbCount = $('bbCount');
-  var exportBtn = $('exportBtn'), previewBtn = $('previewBtn'), clearBtn = $('clearBtn');
-  var pickerModal = $('pickerModal'), pickGrid = $('pickGrid'), pickerName = $('pickerName');
-  var pickCount = $('pickCount'), pickAdd = $('pickAdd');
-  var previewModal = $('previewModal'), previewBody = $('previewBody');
-  var toastEl = $('toast'), busyEl = $('busy'), busyText = $('busyText');
-
-  // ---------- helpers ----------
-  function toast(msg, ms) {
-    toastEl.innerHTML = '';
-    var s = document.createElement('span');
-    s.textContent = msg;
-    toastEl.appendChild(s);
-    toastEl.hidden = false;
-    clearTimeout(toast._t);
-    toast._t = setTimeout(function () { toastEl.hidden = true; }, ms || 3200);
-  }
-  function busy(on, msg) {
-    busyEl.hidden = !on;
-    if (msg) busyText.textContent = msg;
-  }
-  function busyMsg(msg) { busyText.textContent = msg; }
-  function nextFrame() { return new Promise(function (r) { requestAnimationFrame(function () { setTimeout(r, 0); }); }); }
-
-  function newCanvas(w, h) {
-    var c = document.createElement('canvas');
-    c.width = Math.max(1, Math.round(w));
-    c.height = Math.max(1, Math.round(h));
-    return c;
-  }
-
-  function canvasToBytes(canvas, mime) {
+  // ---------- صور ----------
+  function imageToCanvas(file) {
     return new Promise(function (res, rej) {
-      canvas.toBlob(function (blob) {
-        if (!blob) return rej(new Error('تعذّر تجهيز الصورة'));
-        blob.arrayBuffer().then(function (ab) { res(new Uint8Array(ab)); }, rej);
-      }, mime, 0.92);
+      if (window.createImageBitmap) {
+        createImageBitmap(file, { imageOrientation: 'from-image' }).then(function (bmp) {
+          var c = App.canvas(bmp.width, bmp.height);
+          c.getContext('2d').drawImage(bmp, 0, 0);
+          if (bmp.close) bmp.close();
+          res(c);
+        }).catch(function () { fallback(); });
+      } else fallback();
+      function fallback() {
+        var url = URL.createObjectURL(file);
+        var img = new Image();
+        img.onload = function () {
+          var c = App.canvas(img.naturalWidth || img.width, img.naturalHeight || img.height);
+          c.getContext('2d').drawImage(img, 0, 0);
+          URL.revokeObjectURL(url);
+          res(c);
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('مش قادر أقرا الصورة')); };
+        img.src = url;
+      }
     });
   }
 
-  // ---------- image loading ----------
-  function loadImageElement(file) {
-    return new Promise(function (res, rej) {
-      var url = URL.createObjectURL(file);
-      var img = new Image();
-      img.onload = function () { res({ img: img, url: url }); };
-      img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('مش قادر أقرا الصورة')); };
-      img.src = url;
-    });
-  }
-
-  async function imageFileToCanvas(file) {
-    var srcCanvas = null;
-    // 1) createImageBitmap بيتعامل مع اتجاه EXIF
-    if (window.createImageBitmap) {
-      try {
-        var bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
-        srcCanvas = newCanvas(bmp.width, bmp.height);
-        srcCanvas.getContext('2d').drawImage(bmp, 0, 0);
-        if (bmp.close) bmp.close();
-      } catch (e) { srcCanvas = null; }
-    }
-    // 2) بديل: عنصر img (بيشتغل مع HEIC على سفاري)
-    if (!srcCanvas) {
-      var got = await loadImageElement(file);
-      var w = got.img.naturalWidth || got.img.width;
-      var h = got.img.naturalHeight || got.img.height;
-      srcCanvas = newCanvas(w, h);
-      srcCanvas.getContext('2d').drawImage(got.img, 0, 0, w, h);
-      URL.revokeObjectURL(got.url);
-    }
-    if (!srcCanvas.width || !srcCanvas.height) throw new Error('صورة فاضية');
-    // 3) تصغير لو أكبر من الحد
-    var longEdge = Math.max(srcCanvas.width, srcCanvas.height);
-    if (longEdge > MAX_EDGE) {
-      var k = MAX_EDGE / longEdge;
-      var small = newCanvas(srcCanvas.width * k, srcCanvas.height * k);
-      var sctx = small.getContext('2d');
-      sctx.imageSmoothingQuality = 'high';
-      sctx.drawImage(srcCanvas, 0, 0, small.width, small.height);
-      srcCanvas = small;
-    }
-    return srcCanvas;
-  }
-
-  function makeThumb(canvas, maxW) {
-    var k = Math.min(1, maxW / canvas.width);
-    var c = newCanvas(canvas.width * k, canvas.height * k);
-    var ctx = c.getContext('2d');
+  function shrink(canvas) {
+    var longEdge = Math.max(canvas.width, canvas.height);
+    if (longEdge <= MAX_EDGE) return canvas;
+    var k = MAX_EDGE / longEdge;
+    var out = App.canvas(canvas.width * k, canvas.height * k);
+    var ctx = out.getContext('2d');
     ctx.imageSmoothingQuality = 'high';
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, c.width, c.height);
-    ctx.drawImage(canvas, 0, 0, c.width, c.height);
-    return c.toDataURL('image/jpeg', 0.72);
+    ctx.drawImage(canvas, 0, 0, out.width, out.height);
+    return out;
   }
 
-  async function addImageFile(file) {
-    var canvas = await imageFileToCanvas(file);
-    var isPng = /png/i.test(file.type) || /\.png$/i.test(file.name);
-    state.items.push({
-      id: 'i' + (++seq),
-      kind: 'image',
-      name: file.name,
-      canvas: canvas,
-      mime: isPng ? 'image/png' : 'image/jpeg',
-      rot: 0,
-      thumb: makeThumb(canvas, 240)
-    });
-  }
-
-  // ---------- pdf loading ----------
-  async function renderPdfPage(srcId, pageIndex, scale) {
-    var src = sources.get(srcId);
-    var page = await src.pdfjsDoc.getPage(pageIndex + 1);
-    var vp = page.getViewport({ scale: scale });
-    var c = newCanvas(vp.width, vp.height);
-    var ctx = c.getContext('2d');
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, c.width, c.height);
-    await page.render({ canvasContext: ctx, viewport: vp, background: '#ffffff' }).promise;
-    return c;
-  }
-
-  async function pdfPageItem(src, pageIndex, pageW, pageH) {
-    var scale = 220 / pageW;
-    var c = await renderPdfPage(src.id, pageIndex, scale);
-    return {
-      id: 'p' + (++seq),
-      kind: 'pdfpage',
-      srcId: src.id,
-      pageIndex: pageIndex,
-      pageW: pageW,
-      pageH: pageH,
-      name: src.name,
-      rot: 0,
-      thumb: c.toDataURL('image/jpeg', 0.72)
+  App.addImageCanvas = function (canvas, name, clean, fromCamera) {
+    if (clean !== false && App.state.enhance) {
+      try { canvas = App.enhance.clean(canvas, { orientation: !!fromCamera }); } catch (e) { }
+    }
+    canvas = shrink(canvas);
+    var isPng = false;
+    var item = {
+      id: App.uid('i'), kind: 'image', name: name || 'صورة', canvas: canvas,
+      mime: isPng ? 'image/png' : 'image/jpeg', rot: 0, crop: null,
+      view: { s: 1, dx: 0, dy: 0 }, thumb: App.enhance.thumb(canvas, 240)
     };
+    App.items.push(item);
+    App.saveSoon();
+    return item;
+  };
+
+  App.addImageFile = async function (file, clean) {
+    var c = await imageToCanvas(file);
+    return App.addImageCanvas(c, file.name, clean, false);
+  };
+
+  // ---------- PDF ----------
+  App.addPdfFile = async function (file) {
+    var bytes = new Uint8Array(await file.arrayBuffer());
+    var blob = new Blob([bytes], { type: 'application/pdf' });
+    var doc = await window.pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
+    var src = { id: App.uid('s'), name: file.name, bytes: bytes, blob: blob, pdfjsDoc: doc, pageCount: doc.numPages };
+    App.sources.set(src.id, src);
+    var pages = await App.pickPages(src);
+    if (!pages || !pages.length) return;
+    App.busy(true, 'بنجهّز الصفحات…');
+    try {
+      for (var i = 0; i < pages.length; i++) {
+        App.busyMsg('صفحة ' + (i + 1) + ' من ' + pages.length);
+        var pg = await doc.getPage(pages[i] + 1);
+        var vp = pg.getViewport({ scale: 1 });
+        var thumbCanvas = await App.layout.renderSource({ kind: 'pdfpage', srcId: src.id, pageIndex: pages[i], pageW: vp.width, pageH: vp.height }, 240);
+        App.items.push({
+          id: App.uid('p'), kind: 'pdfpage', name: file.name, srcId: src.id, pageIndex: pages[i],
+          pageW: vp.width, pageH: vp.height, rot: 0, crop: null, view: { s: 1, dx: 0, dy: 0 },
+          thumb: App.enhance.thumb(thumbCanvas, 240)
+        });
+      }
+    } finally { App.busy(false); }
+    App.saveSoon();
+  };
+
+  function parseRange(text, max) {
+    var out = new Set();
+    text.split(/[,،\s]+/).forEach(function (part) {
+      if (!part) return;
+      var m = part.match(/^(\d+)\s*[-–]\s*(\d+)$/);
+      if (m) {
+        var a = parseInt(m[1], 10), b = parseInt(m[2], 10);
+        if (a > b) { var t = a; a = b; b = t; }
+        for (var i = a; i <= b; i++) if (i >= 1 && i <= max) out.add(i - 1);
+      } else if (/^\d+$/.test(part)) {
+        var n = parseInt(part, 10);
+        if (n >= 1 && n <= max) out.add(n - 1);
+      }
+    });
+    return Array.from(out).sort(function (x, y) { return x - y; });
   }
 
-  function pickPages(src) {
+  App.pickPages = function (src) {
     return new Promise(function (resolve) {
-      busy(false);
+      App.busy(false);
       var selected = new Set();
       var tiles = [];
-      pickerName.textContent = src.name + ' — ' + src.pageCount + ' صفحة';
-      pickGrid.innerHTML = '';
-      pickCount.textContent = '';
       var cancelled = false;
+      var grid = $('pickGrid');
+      $('pickerName').textContent = src.name + ' — ' + src.pageCount + ' صفحة';
+      grid.innerHTML = '';
+      $('pickRange').value = '';
 
-      function updateCount() {
-        pickCount.textContent = 'مختار ' + selected.size + ' من ' + src.pageCount;
-        pickAdd.textContent = selected.size ? ('أضيفي ' + selected.size + ' صفحة') : 'أضيفي';
-        pickAdd.disabled = selected.size === 0;
+      function update() {
+        $('pickCount').textContent = 'مختار ' + selected.size + ' من ' + src.pageCount;
+        $('pickAdd').textContent = selected.size ? ('أضيفي ' + selected.size + ' صفحة') : 'أضيفي';
+        $('pickAdd').disabled = selected.size === 0;
       }
 
       for (var i = 0; i < src.pageCount; i++) {
         (function (idx) {
           var tile = document.createElement('div');
           tile.className = 'pick on';
-          tile.setAttribute('role', 'button');
-          tile.setAttribute('aria-label', 'صفحة ' + (idx + 1));
-          var tick = document.createElement('span');
-          tick.className = 'tick';
-          tick.textContent = '✓';
-          var pn = document.createElement('span');
-          pn.className = 'pn';
-          pn.textContent = idx + 1;
-          tile.appendChild(tick);
-          tile.appendChild(pn);
+          tile.innerHTML = '<span class="tick">✓</span><span class="pn">' + (idx + 1) + '</span>';
           tile.addEventListener('click', function () {
             if (selected.has(idx)) { selected.delete(idx); tile.classList.remove('on'); }
             else { selected.add(idx); tile.classList.add('on'); }
-            updateCount();
+            update();
           });
           selected.add(idx);
-          pickGrid.appendChild(tile);
+          grid.appendChild(tile);
           tiles.push(tile);
         })(i);
       }
-      updateCount();
+      update();
 
       (async function () {
-        for (var i = 0; i < src.pageCount; i++) {
+        var limit = Math.min(src.pageCount, 200);
+        for (var i = 0; i < limit; i++) {
           if (cancelled) return;
-          pickCount.textContent = 'بنجهّز الصور ' + (i + 1) + '/' + src.pageCount;
+          if (i % 5 === 0) { $('pickCount').textContent = 'بنجهّز الصور ' + (i + 1) + '/' + limit; await App.frame(); }
           try {
-            var pg = await src.pdfjsDoc.getPage(i + 1);
-            var vp = pg.getViewport({ scale: 1 });
-            var scale = Math.min(0.34, 200 / vp.width);
-            var c = await renderPdfPage(src.id, i, scale);
+            var c = await App.layout.renderSource({ kind: 'pdfpage', srcId: src.id, pageIndex: i, pageW: 595, pageH: 842 }, 190);
             var img = new Image();
-            img.src = c.toDataURL('image/jpeg', 0.72);
+            img.src = c.toDataURL('image/jpeg', 0.7);
             tiles[i].insertBefore(img, tiles[i].firstChild);
-          } catch (e) { /* سيب المكان فاضي */ }
-          if (i % 3 === 0) await nextFrame();
+          } catch (e) { }
         }
-        if (!cancelled) updateCount();
+        update();
       })();
 
       function close(result) {
         cancelled = true;
-        pickerModal.hidden = true;
-        pickAdd.onclick = pickAll.onclick = pickNone.onclick = pickCancel.onclick = pickClose.onclick = null;
+        $('pickerModal').hidden = true;
+        $('pickAll').onclick = $('pickNone').onclick = $('pickCancel').onclick = $('pickClose').onclick = $('pickAdd').onclick = null;
         resolve(result);
       }
-      var pickAll = $('pickAll'), pickNone = $('pickNone'), pickCancel = $('pickCancel'), pickClose = $('pickClose');
-      pickAll.onclick = function () {
+      $('pickAll').onclick = function () {
         selected.clear();
         tiles.forEach(function (t) { t.classList.add('on'); });
         for (var i = 0; i < tiles.length; i++) selected.add(i);
-        updateCount();
+        update();
       };
-      pickNone.onclick = function () {
+      $('pickNone').onclick = function () {
         selected.clear();
         tiles.forEach(function (t) { t.classList.remove('on'); });
-        updateCount();
+        update();
       };
-      pickCancel.onclick = function () { close(null); };
-      pickClose.onclick = function () { close(null); };
-      pickAdd.onclick = function () {
-        close(Array.from(selected).sort(function (a, b) { return a - b; }));
+      $('pickRangeBtn').onclick = function () {
+        var list = parseRange($('pickRange').value, src.pageCount);
+        if (!list.length) { App.toast('اكتبي أرقام صفحات صح، مثال: 1-5، 8'); return; }
+        selected.clear();
+        tiles.forEach(function (t) { t.classList.remove('on'); });
+        list.forEach(function (idx) { selected.add(idx); if (tiles[idx]) tiles[idx].classList.add('on'); });
+        update();
       };
-      pickerModal.hidden = false;
+      $('pickCancel').onclick = function () { close(null); };
+      $('pickClose').onclick = function () { close(null); };
+      $('pickAdd').onclick = function () { close(Array.from(selected).sort(function (a, b) { return a - b; })); };
+      $('pickerModal').hidden = false;
     });
-  }
+  };
 
-  async function addPdfFile(file) {
-    var bytes = new Uint8Array(await file.arrayBuffer());
-    var doc = await window.pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
-    var src = { id: 's' + (++seq), name: file.name, bytes: bytes, pdfjsDoc: doc, pageCount: doc.numPages };
-    sources.set(src.id, src);
-    var pages = await pickPages(src);
-    if (!pages || !pages.length) return;
-    busy(true, 'بنجهّز الصفحات…');
-    try {
-      for (var i = 0; i < pages.length; i++) {
-        busyMsg('صفحة ' + (i + 1) + ' من ' + pages.length);
-        var pg = await doc.getPage(pages[i] + 1);
-        var vp = pg.getViewport({ scale: 1 });
-        state.items.push(await pdfPageItem(src, pages[i], vp.width, vp.height));
-      }
-    } finally { busy(false); }
-  }
-
-  // ---------- adding files ----------
-  async function handleFiles(fileList) {
-    var files = Array.prototype.slice.call(fileList || []);
+  // ---------- إضافة ملفات ----------
+  App.handleFiles = async function (list) {
+    var files = Array.prototype.slice.call(list || []);
     if (!files.length) return;
-    busy(true, 'بنقرا الملفات…');
     var failed = [];
-    try {
-      for (var i = 0; i < files.length; i++) {
-        var f = files[i];
-        busyMsg('ملف ' + (i + 1) + ' من ' + files.length);
-        try {
-          if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)) await addPdfFile(f);
-          else if (/^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif|bmp|gif)$/i.test(f.name)) await addImageFile(f);
-          else failed.push(f.name + ' (نوع مش مدعوم)');
-        } catch (e) {
-          failed.push(f.name + (e && e.message ? ' — ' + e.message : ''));
-        }
+    for (var i = 0; i < files.length; i++) {
+      var f = files[i];
+      App.busy(true, 'ملف ' + (i + 1) + ' من ' + files.length);
+      try {
+        if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)) await App.addPdfFile(f);
+        else if (/^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif|bmp)$/i.test(f.name)) await App.addImageFile(f, true);
+        else failed.push(f.name + ' (نوع مش مدعوم)');
+      } catch (e) {
+        failed.push(f.name + (e && e.message ? ' — ' + e.message : ''));
       }
-    } finally { busy(false); }
-    render();
-    if (failed.length) toast('مش قدرت أضيف: ' + failed.join('، '), 5000);
-  }
+      App.busy(false);
+    }
+    App.refresh();
+    if (failed.length) App.toast('مش قدرت أضيف: ' + failed.join('، '), 5000);
+  };
 
-  // ---------- rendering the grid ----------
-  function renumber() {
-    Array.prototype.forEach.call(grid.children, function (card, i) {
+  // ---------- الكاميرا ----------
+  var cam = { stream: null, shots: 0 };
+  App.openCamera = async function () {
+    var modal = $('cameraModal');
+    modal.hidden = false;
+    cam.shots = 0;
+    $('camCount').textContent = '';
+    try {
+      cam.stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } },
+        audio: false
+      });
+      var v = $('camVideo');
+      v.srcObject = cam.stream;
+      await v.play();
+    } catch (e) {
+      App.closeCamera();
+      $('camInput').click();
+    }
+  };
+  App.closeCamera = function () {
+    if (cam.stream) { cam.stream.getTracks().forEach(function (t) { t.stop(); }); cam.stream = null; }
+    $('camVideo').srcObject = null;
+    $('cameraModal').hidden = true;
+  };
+  App.shoot = function () {
+    var v = $('camVideo');
+    if (!v.videoWidth) return;
+    var c = App.canvas(v.videoWidth, v.videoHeight);
+    c.getContext('2d').drawImage(v, 0, 0);
+    App.addImageCanvas(c, 'صورة كاميرا', true, true);
+    cam.shots++;
+    $('camCount').textContent = cam.shots + ' صورة اتضافت';
+    App.refresh();
+    if (navigator.vibrate) navigator.vibrate(20);
+  };
+
+  // ---------- الشبكة ----------
+  App.renumber = function () {
+    Array.prototype.forEach.call($('grid').children, function (card, i) {
       var n = card.querySelector('.num');
       if (n) n.textContent = i + 1;
     });
-  }
+  };
 
-  function render() {
-    var n = state.items.length;
-    settingsPanel.hidden = n === 0;
-    pagesPanel.hidden = n === 0;
-    bottombar.hidden = n === 0;
-    countBadge.textContent = n;
-    bbCount.textContent = n;
-    exportBtn.disabled = n === 0;
+  App.refresh = function () {
+    var n = App.items.length;
+    $('pagesPanel').hidden = n === 0;
+    $('quickPanel').hidden = n === 0;
+    $('costPanel').hidden = n === 0;
+    $('bottombar').hidden = n === 0;
+    $('countBadge').textContent = n;
+    $('bbCount').textContent = n;
+    $('pageCount2').textContent = n;
+    $('exportBtn').disabled = n === 0;
 
+    var s = App.state;
+    var paperNames = { A4: 'A4', A5: 'A5', A3: 'A3', custom: 'مخصص' };
+    $('paperLabel').textContent = paperNames[s.paper] || 'A4';
+    $('nupLabel').textContent = s.nup == 1 ? 'صفحة' : s.nup + ' صفحة';
+    $('marginLabel').textContent = s.marginMm ? s.marginMm + ' مم' : 'بدون';
+    $('docName').textContent = s.name || 'صور و PDF → ملف واحد جاهز للمكتبة';
+
+    var sheets = App.layout.sheets();
+    $('sheetCount').textContent = sheets.length;
+    var price = Number(s.price) || 0;
+    $('costValue').textContent = (sheets.length * price).toFixed(2).replace(/\.00$/, '');
+    var hint = s.nup > 1 ? (s.nup + ' صفحات في الورقة') : 'صفحة واحدة في الورقة';
+    if (s.duplex) hint += ' · على الوشين';
+    $('costHint').textContent = hint + ' · سعر الورقة ' + price + ' جنيه (تقديري)';
+
+    var grid = $('grid');
     grid.innerHTML = '';
-    state.items.forEach(function (item) {
+    App.items.forEach(function (item) {
       var card = document.createElement('div');
       card.className = 'card';
       card.dataset.id = item.id;
@@ -314,299 +289,28 @@
         '<span class="num"></span>' +
         '<div class="cardActions">' +
         '<button class="act handle" type="button" title="اسحبي للترتيب">⠿</button>' +
-        (item.kind === 'image' ? '<button class="act rot" type="button" title="لف الصورة">⟳</button>' : '') +
         '<button class="act del" type="button" title="حذف">✕</button>' +
         '</div>' +
         '<div class="meta">' + (item.kind === 'pdfpage' ? 'PDF ص' + (item.pageIndex + 1) : 'صورة') + '</div>';
-
-      var del = card.querySelector('.del');
-      del.addEventListener('click', function (ev) {
+      card.querySelector('.del').addEventListener('click', function (ev) {
         ev.stopPropagation();
-        state.items = state.items.filter(function (x) { return x.id !== item.id; });
+        App.items = App.items.filter(function (x) { return x.id !== item.id; });
         card.remove();
-        renumber();
-        render();
+        App.renumber();
+        App.refresh();
+        App.saveSoon();
       });
-      var rot = card.querySelector('.rot');
-      if (rot) rot.addEventListener('click', function (ev) {
-        ev.stopPropagation();
-        rotateImage(item);
+      card.addEventListener('click', function (ev) {
+        if (ev.target.closest('button')) return;
+        App.openEditor(item.id);
       });
       grid.appendChild(card);
     });
-    renumber();
-  }
+    App.renumber();
+  };
 
-  function rotateImage(item) {
-    var c = item.canvas;
-    var out = newCanvas(c.height, c.width);
-    var ctx = out.getContext('2d');
-    ctx.translate(out.width / 2, out.height / 2);
-    ctx.rotate(Math.PI / 2);
-    ctx.drawImage(c, -c.width / 2, -c.height / 2);
-    item.canvas = out;   // اللف بيتعمل جوه الصورة نفسها، فمفيش لف تاني وقت التصدير
-    item.thumb = makeThumb(out, 240);
-    var card = grid.querySelector('.card[data-id="' + item.id + '"] img');
-    if (card) card.src = item.thumb;
-  }
-
-  // ---------- placement math ----------
-  function placeBox(natW, natH, rot, box, fit) {
-    var odd = rot % 180 !== 0;
-    var ew = odd ? natH : natW;
-    var eh = odd ? natW : natH;
-    var s = fit === 'cover'
-      ? Math.max(box.w / ew, box.h / eh)
-      : Math.min(box.w / ew, box.h / eh);
-    var W = ew * s, H = eh * s;
-    return { s: s, W: W, H: H, X: box.x + (box.w - W) / 2, Y: box.y + (box.h - H) / 2 };
-  }
-
-  function boxFor(marginMm) {
-    var m = marginMm * MM;
-    return { x: m, y: m, w: A4.w - 2 * m, h: A4.h - 2 * m };
-  }
-
-  // ---------- preview ----------
-  async function openPreview() {
-    if (!state.items.length) return;
-    previewModal.hidden = false;
-    previewBody.innerHTML = '';
-    await nextFrame();
-
-    var avail = previewBody.clientWidth - 32;
-    var cssW = Math.max(220, Math.min(avail > 0 ? avail : 320, 520));
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var pxPerPt = cssW / A4.w;
-    var mPt = state.marginMm * MM;
-    var boxCss = { x: mPt * pxPerPt, y: mPt * pxPerPt, w: (A4.w - 2 * mPt) * pxPerPt, h: (A4.h - 2 * mPt) * pxPerPt };
-    var cssH = cssW * (A4.h / A4.w);
-
-    for (var i = 0; i < state.items.length; i++) {
-      var item = state.items[i];
-      var wrap = document.createElement('div');
-      wrap.className = 'sheetPage';
-      var canvas = newCanvas(cssW * dpr, cssH * dpr);
-      canvas.style.width = '100%';
-      wrap.appendChild(canvas);
-      var lab = document.createElement('div');
-      lab.className = 'pgLabel';
-      lab.textContent = 'صفحة ' + (i + 1) + ' من ' + state.items.length;
-      wrap.appendChild(lab);
-      previewBody.appendChild(wrap);
-
-      var ctx = canvas.getContext('2d');
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(0, 0, cssW, cssH);
-      if (state.marginMm > 0) {
-        ctx.strokeStyle = 'rgba(18,89,74,.18)';
-        ctx.setLineDash([4, 4]);
-        ctx.lineWidth = 1;
-        ctx.strokeRect(boxCss.x, boxCss.y, boxCss.w, boxCss.h);
-        ctx.setLineDash([]);
-      }
-      try {
-        await drawItemToCtx(ctx, item, boxCss, state.fit, dpr, true);
-      } catch (e) {
-        ctx.fillStyle = '#c33';
-        ctx.font = '14px Cairo, sans-serif';
-        ctx.fillText('تعذّر عرض الصفحة', 20, 30);
-      }
-      await nextFrame();
-    }
-  }
-
-  async function drawItemToCtx(ctx, item, box, fit, dpr, clipToBox) {
-    var natW = item.kind === 'image' ? item.canvas.width : item.pageW;
-    var natH = item.kind === 'image' ? item.canvas.height : item.pageH;
-    var p = placeBox(natW, natH, item.rot || 0, box, fit);
-    var src;
-    if (item.kind === 'image') src = item.canvas;
-    else src = await renderPdfPage(item.srcId, item.pageIndex, p.s * dpr);
-
-    ctx.save();
-    if (clipToBox && fit === 'cover') {
-      ctx.beginPath();
-      ctx.rect(box.x, box.y, box.w, box.h);
-      ctx.clip();
-    }
-    var cx = p.X + p.W / 2, cy = p.Y + p.H / 2;
-    var dw = natW * p.s, dh = natH * p.s;
-    ctx.translate(cx, cy);
-    if (item.rot) ctx.rotate(item.rot * Math.PI / 180);
-    ctx.drawImage(src, -dw / 2, -dh / 2, dw, dh);
-    ctx.restore();
-  }
-
-  // ---------- export ----------
-  async function exportPdf() {
-    if (!state.items.length) return;
-    exportBtn.disabled = true;
-    busy(true, 'بنجهّز الـPDF…');
-    try {
-      var PDFDocument = PDFLib.PDFDocument;
-      var out = await PDFDocument.create();
-      out.setProducer('جاهز للطبع');
-      out.setCreator('جاهز للطبع');
-      var box = boxFor(state.marginMm);
-      var fit = state.fit;
-
-      // نجمع صفحات كل ملف PDF مرة واحدة ونعملها embed مرة واحدة
-      var needed = new Map(); // srcId -> Set(pageIndex)
-      state.items.forEach(function (it) {
-        if (it.kind !== 'pdfpage') return;
-        if (!needed.has(it.srcId)) needed.set(it.srcId, new Set());
-        needed.get(it.srcId).add(it.pageIndex);
-      });
-      var srcDocs = new Map(), embeds = new Map(); // srcId -> Map(pageIndex -> embeddedPage)
-      var entries = Array.from(needed.entries());
-      for (var s = 0; s < entries.length; s++) {
-        var srcId = entries[s][0];
-        var idxs = Array.from(entries[s][1]).sort(function (a, b) { return a - b; });
-        busyMsg('بنقرا ملف PDF…');
-        var srcDoc = await PDFDocument.load(sources.get(srcId).bytes, { ignoreEncryption: true, updateMetadata: false });
-        srcDocs.set(srcId, srcDoc);
-        var embeddedList = await out.embedPdf(srcDoc, idxs);
-        var map = new Map();
-        idxs.forEach(function (pi, k) { map.set(pi, embeddedList[k]); });
-        embeds.set(srcId, map);
-      }
-
-      for (var i = 0; i < state.items.length; i++) {
-        var it = state.items[i];
-        busyMsg('صفحة ' + (i + 1) + ' من ' + state.items.length);
-        await nextFrame();
-        var page = out.addPage([A4.w, A4.h]);
-        var doClip = fit === 'cover';
-
-        if (it.kind === 'image') {
-          var mime = it.mime === 'image/png' ? 'image/png' : 'image/jpeg';
-          var bytes = await canvasToBytes(it.canvas, mime);
-          var img = mime === 'image/png' ? await out.embedPng(bytes) : await out.embedJpg(bytes);
-          drawRotated(page, img.width, img.height, it.rot || 0, box, fit, function (opts) {
-            page.drawImage(img, opts);
-          }, doClip);
-        } else {
-          var emb = embeds.get(it.srcId).get(it.pageIndex);
-          drawRotated(page, emb.width, emb.height, it.rot || 0, box, fit, function (opts) {
-            page.drawPage(emb, opts);
-          }, doClip);
-        }
-      }
-
-      var outBytes = await out.save();
-      var d = new Date();
-      var stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-      var name = 'print-ready-' + stamp + '.pdf';
-      downloadBytes(outBytes, name);
-      busy(false);
-      toast('نزل الملف: ' + name + ' — ' + state.items.length + ' صفحة A4', 5200);
-    } catch (e) {
-      busy(false);
-      console.error(e);
-      toast('حصلت مشكلة في التصدير: ' + (e && e.message ? e.message : 'حاولي تاني'), 5200);
-    } finally {
-      exportBtn.disabled = state.items.length === 0;
-    }
-  }
-
-  function drawRotated(page, natW, natH, rot, box, fit, drawFn, doClip) {
-    var p = placeBox(natW, natH, rot, box, fit);
-    var w = natW * p.s, h = natH * p.s;
-    var opts = { width: w, height: h };
-    if (rot === 0) { opts.x = p.X; opts.y = p.Y; }
-    else if (rot === 90) { opts.x = p.X + p.W; opts.y = p.Y; opts.rotate = PDFLib.degrees(90); }
-    else if (rot === 180) { opts.x = p.X + p.W; opts.y = p.Y + p.H; opts.rotate = PDFLib.degrees(180); }
-    else { opts.x = p.X; opts.y = p.Y + p.H; opts.rotate = PDFLib.degrees(270); }
-
-    if (doClip) {
-      page.pushOperators(
-        PDFLib.pushGraphicsState(),
-        PDFLib.moveTo(box.x, box.y),
-        PDFLib.lineTo(box.x + box.w, box.y),
-        PDFLib.lineTo(box.x + box.w, box.y + box.h),
-        PDFLib.lineTo(box.x, box.y + box.h),
-        PDFLib.closePath(),
-        PDFLib.clip(),
-        PDFLib.endPath()
-      );
-    }
-    drawFn(opts);
-    if (doClip) page.pushOperators(PDFLib.popGraphicsState());
-  }
-
-  function downloadBytes(bytes, filename) {
-    var blob = new Blob([bytes], { type: 'application/pdf' });
-    if (window.navigator && window.navigator.msSaveOrOpenBlob) {
-      window.navigator.msSaveOrOpenBlob(blob, filename);
-      return;
-    }
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.rel = 'noopener';
-    a.style.display = 'none';
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 120000);
-  }
-
-  // ---------- events ----------
-  addBtn.addEventListener('click', function () { fileInput.click(); });
-  fileInput.addEventListener('change', function (e) {
-    var files = e.target.files;
-    handleFiles(files).finally(function () { fileInput.value = ''; });
-  });
-
-  ['dragenter', 'dragover'].forEach(function (ev) {
-    document.addEventListener(ev, function (e) {
-      if (!e.dataTransfer || Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') === -1) return;
-      e.preventDefault();
-      dropzone.classList.add('hot');
-    });
-  });
-  ['dragleave', 'drop'].forEach(function (ev) {
-    document.addEventListener(ev, function (e) {
-      if (ev === 'dragleave' && e.relatedTarget) return;
-      dropzone.classList.remove('hot');
-    });
-  });
-  document.addEventListener('drop', function (e) {
-    if (!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
-    e.preventDefault();
-    handleFiles(e.dataTransfer.files);
-  });
-
-  $('marginSeg').addEventListener('click', function (e) {
-    var b = e.target.closest('button');
-    if (!b) return;
-    Array.prototype.forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
-    state.marginMm = Number(b.dataset.mm);
-  });
-  $('fitSeg').addEventListener('click', function (e) {
-    var b = e.target.closest('button');
-    if (!b) return;
-    Array.prototype.forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
-    state.fit = b.dataset.fit;
-  });
-
-  clearBtn.addEventListener('click', function () {
-    if (!state.items.length) return;
-    if (!confirm('تحذفي كل الصفحات؟')) return;
-    state.items = [];
-    sources.clear();
-    render();
-  });
-
-  previewBtn.addEventListener('click', function () { openPreview(); });
-  $('previewClose').addEventListener('click', function () { previewModal.hidden = true; previewBody.innerHTML = ''; });
-  exportBtn.addEventListener('click', function () { exportPdf(); });
-
-  // ---- ترتيب الصفحات بالسحب (بائد أو لمس) ----
-  var dragState = null;
-
+  // ---------- السحب للترتيب ----------
+  var drag = null;
   function cardFromNode(node) {
     while (node && node !== document.body) {
       if (node.classList && node.classList.contains('card')) return node;
@@ -614,61 +318,249 @@
     }
     return null;
   }
-
-  function onPointerDown(e) {
+  function onDown(e) {
     if (e.button !== undefined && e.button !== 0) return;
     var card = cardFromNode(e.target);
     if (!card) return;
     var onHandle = !!(e.target.closest && e.target.closest('.handle'));
     if (e.target.closest && e.target.closest('button') && !onHandle) return;
-    // على اللمس: السحب من علامة ⠿ بس، عشان الصفحة تفضل تعمل سكرول عادي
     if (e.pointerType !== 'mouse' && !onHandle) return;
-    dragState = { card: card, pointerId: e.pointerId, moved: false, startX: e.clientX, startY: e.clientY };
-    document.addEventListener('pointermove', onPointerMove, { passive: false });
-    document.addEventListener('pointerup', onPointerUp);
-    document.addEventListener('pointercancel', onPointerUp);
+    drag = { card: card, pointerId: e.pointerId, moved: false, x: e.clientX, y: e.clientY };
+    document.addEventListener('pointermove', onMove, { passive: false });
+    document.addEventListener('pointerup', onUp);
+    document.addEventListener('pointercancel', onUp);
   }
-
-  function onPointerMove(e) {
-    if (!dragState || e.pointerId !== dragState.pointerId) return;
-    var dx = e.clientX - dragState.startX, dy = e.clientY - dragState.startY;
-    if (!dragState.moved && Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
-    if (!dragState.moved) {
-      dragState.moved = true;
-      dragState.card.classList.add('dragging');
-      dragState.card.style.pointerEvents = 'none';
+  function onMove(e) {
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+    if (!drag.moved) {
+      drag.moved = true;
+      drag.card.classList.add('dragging');
+      drag.card.style.pointerEvents = 'none';
       document.body.classList.add('dragging-active');
     }
     e.preventDefault();
     var under = document.elementFromPoint(e.clientX, e.clientY);
     var target = under ? cardFromNode(under) : null;
-    if (!target || target === dragState.card) return;
+    if (!target || target === drag.card) return;
+    var grid = $('grid');
     var kids = Array.prototype.slice.call(grid.children);
-    var di = kids.indexOf(dragState.card), ti = kids.indexOf(target);
+    var di = kids.indexOf(drag.card), ti = kids.indexOf(target);
     if (di < 0 || ti < 0) return;
-    if (ti > di) grid.insertBefore(dragState.card, target.nextSibling);
-    else grid.insertBefore(dragState.card, target);
-    renumber();
+    if (ti > di) grid.insertBefore(drag.card, target.nextSibling);
+    else grid.insertBefore(target, drag.card);
+    App.renumber();
   }
-
-  function onPointerUp() {
-    if (!dragState) return;
-    document.removeEventListener('pointermove', onPointerMove);
-    document.removeEventListener('pointerup', onPointerUp);
-    document.removeEventListener('pointercancel', onPointerUp);
-    if (dragState.moved) {
-      dragState.card.classList.remove('dragging');
-      dragState.card.style.pointerEvents = '';
+  function onUp() {
+    if (!drag) return;
+    document.removeEventListener('pointermove', onMove);
+    document.removeEventListener('pointerup', onUp);
+    document.removeEventListener('pointercancel', onUp);
+    if (drag.moved) {
+      drag.card.classList.remove('dragging');
+      drag.card.style.pointerEvents = '';
       document.body.classList.remove('dragging-active');
-      var order = Array.prototype.map.call(grid.children, function (c) { return c.dataset.id; });
-      var byId = new Map(state.items.map(function (it) { return [it.id, it]; }));
-      state.items = order.map(function (id) { return byId.get(id); }).filter(Boolean);
-      renumber();
+      var order = Array.prototype.map.call($('grid').children, function (c) { return c.dataset.id; });
+      var byId = new Map(App.items.map(function (it) { return [it.id, it]; }));
+      App.items = order.map(function (id) { return byId.get(id); }).filter(Boolean);
+      App.renumber();
+      App.saveSoon();
     }
-    dragState = null;
+    drag = null;
   }
+  App.initDrag = function () { $('grid').addEventListener('pointerdown', onDown); };
 
-  grid.addEventListener('pointerdown', onPointerDown);
+  // ---------- محرّر الصفحة ----------
+  var ed = { item: null, box: null, dragging: false, startX: 0, startY: 0, view0: null };
 
-  render();
+  App.openEditor = async function (id) {
+    var item = App.items.find(function (x) { return x.id === id; });
+    if (!item) return;
+    ed.item = item;
+    $('editorModal').hidden = false;
+    $('edZoom').value = Math.round(((item.view && item.view.s) || 1) * 100);
+    $('edZoomVal').textContent = $('edZoom').value + '%';
+    await App.renderEditorNow();
+  };
+
+  App.renderEditorNow = async function () {
+    var stage = $('editorStage');
+    var cssW = Math.min(stage.clientWidth - 20, 520);
+    ed.box = await App.layout.renderEditor($('editorCanvas'), ed.item, cssW, Math.min(2, window.devicePixelRatio || 1));
+  };
+
+  App.editorClose = function () {
+    ed.item = null;
+    $('editorModal').hidden = true;
+    App.refresh();
+    App.saveSoon();
+  };
+
+  App.initEditor = function () {
+    $('editorClose').onclick = App.editorClose;
+    $('edRotate').onclick = async function () {
+      if (!ed.item) return;
+      if (ed.item.kind === 'image') {
+        // لف الصورة نفسها (بيتحفظ في الترتيب)
+        ed.item.rot = ((ed.item.rot || 0) + 90) % 360;
+      } else {
+        ed.item.rot = ((ed.item.rot || 0) + 90) % 360;
+      }
+      await App.renderEditorNow();
+      App.refresh();
+      App.saveSoon();
+    };
+    $('edReset').onclick = async function () {
+      if (!ed.item) return;
+      ed.item.view = { s: 1, dx: 0, dy: 0 };
+      ed.item.rot = 0;
+      $('edZoom').value = 100;
+      $('edZoomVal').textContent = '100%';
+      await App.renderEditorNow();
+      App.saveSoon();
+    };
+    $('edFit').onclick = async function () {
+      if (!ed.item) return;
+      ed.item.view = { s: 1, dx: 0, dy: 0 };
+      App.state.fit = App.state.fit === 'cover' ? 'contain' : 'cover';
+      await App.renderEditorNow();
+      App.toast(App.state.fit === 'cover' ? 'ملء الصفحة' : 'حسب المقاس');
+      App.saveSoon();
+    };
+    $('edEnhance').onclick = async function () {
+      if (!ed.item || ed.item.kind !== 'image') { App.toast('التنضيف للصور بس'); return; }
+      App.busy(true, 'بننضّف الصورة…');
+      try {
+        ed.item.canvas = App.enhance.clean(ed.item.canvas, {});
+        ed.item.thumb = App.enhance.thumb(ed.item.canvas, 240);
+        ed.item.crop = null;
+        ed.item.view = { s: 1, dx: 0, dy: 0 };
+        ed.item.rot = 0;
+        await App.renderEditorNow();
+        App.refresh();
+        App.toast('اتنضفت');
+      } finally { App.busy(false); }
+      App.saveSoon();
+    };
+    $('edSplitV').onclick = function () { App.splitItem(ed.item, 'v'); };
+    $('edSplitH').onclick = function () { App.splitItem(ed.item, 'h'); };
+    $('edDup').onclick = function () {
+      if (!ed.item) return;
+      var copy = Object.assign({}, ed.item, {
+        id: App.uid('d'),
+        crop: ed.item.crop ? Object.assign({}, ed.item.crop) : null,
+        view: Object.assign({}, ed.item.view || { s: 1, dx: 0, dy: 0 })
+      });
+      var idx = App.items.indexOf(ed.item);
+      App.items.splice(idx + 1, 0, copy);
+      App.toast('اتكررت');
+      App.refresh();
+      App.saveSoon();
+    };
+    $('edDelete').onclick = function () {
+      if (!ed.item) return;
+      var it = ed.item;
+      App.items = App.items.filter(function (x) { return x.id !== it.id; });
+      App.editorClose();
+    };
+    $('edZoom').oninput = async function () {
+      if (!ed.item) return;
+      var v = Number(this.value) / 100;
+      ed.item.view = Object.assign({ dx: 0, dy: 0 }, ed.item.view, { s: v });
+      $('edZoomVal').textContent = this.value + '%';
+      await App.renderEditorNow();
+    };
+    $('edZoom').onchange = function () { App.saveSoon(); };
+
+    var canvas = $('editorCanvas');
+    canvas.addEventListener('pointerdown', function (e) {
+      if (!ed.item) return;
+      ed.dragging = true;
+      ed.startX = e.clientX; ed.startY = e.clientY;
+      ed.view0 = Object.assign({}, ed.item.view || { s: 1, dx: 0, dy: 0 });
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', async function (e) {
+      if (!ed.dragging || !ed.item) return;
+      var dx = (e.clientX - ed.startX) / (ed.box ? ed.box.w : 300);
+      var dy = (e.clientY - ed.startY) / (ed.box ? ed.box.h : 400);
+      ed.item.view = { s: ed.view0.s, dx: ed.view0.dx + dx, dy: ed.view0.dy + dy };
+      await App.renderEditorNow();
+    });
+    canvas.addEventListener('pointerup', function () {
+      if (ed.dragging) { ed.dragging = false; App.saveSoon(); }
+    });
+    canvas.addEventListener('pointercancel', function () { ed.dragging = false; });
+  };
+
+  // قصّ الصفحة نصين: نسختين، كل واحدة بنص
+  App.splitItem = function (item, dir) {
+    if (!item) return;
+    var c = item.crop || { x: 0, y: 0, w: 1, h: 1 };
+    var a, b;
+    if (dir === 'v') {
+      a = { x: c.x, y: c.y, w: c.w, h: c.h / 2 };
+      b = { x: c.x, y: c.y + c.h / 2, w: c.w, h: c.h / 2 };
+    } else {
+      a = { x: c.x, y: c.y, w: c.w / 2, h: c.h };
+      b = { x: c.x + c.w / 2, y: c.y, w: c.w / 2, h: c.h };
+    }
+    var idx = App.items.indexOf(item);
+    var second = Object.assign({}, item, { id: App.uid('sp'), crop: b, view: { s: 1, dx: 0, dy: 0 } });
+    item.crop = a;
+    item.view = { s: 1, dx: 0, dy: 0 };
+    App.items.splice(idx + 1, 0, second);
+    App.editorClose();
+    App.toast('اتقسمت نصين');
+  };
+
+  // دمج صفحتين متقابلتين في صفحة واحدة
+  App.mergeFacing = async function () {
+    if (App.items.length < 2) { App.toast('محتاجة صفحتين على الأقل'); return; }
+    App.busy(true, 'بندمج…');
+    try {
+      var a = App.items[0], b = App.items[1];
+      var ca = await App.layout.renderItemFlat(a, 2200);
+      var cb = await App.layout.renderItemFlat(b, 2200);
+      var h = Math.max(ca.height, cb.height);
+      var w = ca.width + cb.width;
+      var out = App.canvas(w, h);
+      var ctx = out.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(cb, 0, 0);            // الصفحة اليمين (التانية في الترتيب)
+      ctx.drawImage(ca, cb.width, 0);     // الشمال
+      var item = {
+        id: App.uid('m'), kind: 'image', name: 'صفحتين متقابلتين', canvas: out,
+        mime: 'image/jpeg', rot: 0, crop: null, view: { s: 1, dx: 0, dy: 0 },
+        thumb: App.enhance.thumb(out, 240)
+      };
+      App.items = App.items.filter(function (x) { return x.id !== a.id && x.id !== b.id; });
+      App.items.unshift(item);
+      App.refresh();
+      App.toast('اتدمجوا في صفحة واحدة');
+    } catch (e) {
+      App.toast('مش قدرت أدمج: ' + e.message);
+    } finally { App.busy(false); App.saveSoon(); }
+  };
+
+  App.addBlank = function () {
+    App.items.push({
+      id: App.uid('b'), kind: 'blank', name: 'صفحة فاضية', rot: 0, crop: null,
+      view: { s: 1, dx: 0, dy: 0 }, thumb: blankThumb()
+    });
+    App.refresh();
+    App.saveSoon();
+  };
+
+  function blankThumb() {
+    var c = App.canvas(240, 340);
+    var ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 240, 340);
+    ctx.strokeStyle = '#d8d3c7'; ctx.lineWidth = 2; ctx.strokeRect(12, 12, 216, 316);
+    ctx.fillStyle = '#b9b3a6'; ctx.font = '700 22px Cairo, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('فاضية', 120, 178);
+    return c.toDataURL('image/jpeg', 0.8);
+  }
 })();

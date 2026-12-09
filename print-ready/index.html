@@ -4,9 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#12594a">
-<meta name="description" content="حوّلي صورك وملفات الـPDF لملف PDF واحد بمقاس A4 جاهز للطبع. كل حاجة على جهازك، مفيش رفع على نت.">
+<meta name="description" content="جاهز للطبع: صور وPDF من موبايلك لملف واحد جاهز للمكتبة، بترتيب وتنضيف وترقيم، وكل حاجة على جهازك.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="جاهز للطبع">
 <title>جاهز للطبع</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖨️</text></svg>">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -16,43 +21,40 @@
     <span class="logo" aria-hidden="true">🖨️</span>
     <div class="brandText">
       <h1>جاهز للطبع</h1>
-      <p>صور و PDF من موبايلك → ملف واحد جاهز للمكتبة</p>
+      <p id="docName">صور و PDF → ملف واحد جاهز للمكتبة</p>
     </div>
+  </div>
+  <div class="topActions">
+    <button class="iconBtn" id="historyBtn" type="button" title="آخر الملفات">🕘</button>
+    <button class="iconBtn" id="settingsBtn" type="button" title="الإعدادات">⚙️</button>
   </div>
 </header>
 
 <main id="main">
 
-  <section class="panel">
-    <div class="dropzone" id="dropzone">
-      <div class="dzIcon" aria-hidden="true">＋</div>
-      <button class="btn primary big" id="addBtn" type="button">أضيفي صور أو PDF</button>
-      <p class="hint">JPG · PNG · PDF — أو اسحبي الملفات هنا</p>
-      <p class="privacy">🔒 الملفات تفضل على جهازك، مفيش رفع على نت</p>
-      <p class="privacy">المقاس النهائي A4 — ٢١٠×٢٩٧ مم</p>
+  <section class="panel" id="addPanel">
+    <div class="addRow">
+      <button class="btn primary big grow" id="cameraBtn" type="button">📷 صوّري ورقة</button>
+      <button class="btn ghost big grow" id="addBtn" type="button">＋ صور أو PDF</button>
     </div>
+    <div class="dropzone" id="dropzone">
+      <p class="hint">أو اسحبي الملفات هنا (على الكمبيوتر)</p>
+    </div>
+    <p class="privacy">🔒 الملفات تفضل على جهازك، مفيش رفع على نت</p>
     <input id="fileInput" type="file" accept="image/*,application/pdf,.pdf" multiple hidden>
+    <input id="camInput" type="file" accept="image/*" capture="environment" hidden>
   </section>
 
-  <section class="panel" id="settingsPanel" hidden>
-    <div class="settings">
-      <div class="field">
-        <span class="label">الهامش</span>
-        <div class="seg" id="marginSeg" role="group" aria-label="الهامش">
-          <button type="button" data-mm="0" class="on">بدون</button>
-          <button type="button" data-mm="5">٥ مم</button>
-          <button type="button" data-mm="10">١٠ مم</button>
-        </div>
-      </div>
-      <div class="field">
-        <span class="label">الصورة على الصفحة</span>
-        <div class="seg" id="fitSeg" role="group" aria-label="طريقة ملء الصفحة">
-          <button type="button" data-fit="contain" class="on">حسب المقاس</button>
-          <button type="button" data-fit="cover">ملء الصفحة</button>
-        </div>
-      </div>
+  <section class="panel" id="quickPanel" hidden>
+    <div class="quickRow">
+      <span class="quickLabel">ورق <b id="paperLabel">A4</b></span>
+      <span class="quickLabel"><b id="nupLabel">صفحة</b> في الورقة</span>
+      <span class="quickLabel">الهامش <b id="marginLabel">٥ مم</b></span>
     </div>
-    <p class="hint fitHint" id="fitHint">«حسب المقاس» بيسيب الصورة كاملة، و«ملء الصفحة» بتقص الزيادة عشان مفيش حدود بيضا.</p>
+    <div class="quickRow2">
+      <button class="btn ghost small" id="addBlankBtn" type="button">＋ صفحة فاضية</button>
+      <button class="btn ghost small" id="mergeBtn" type="button">🔗 دمج صفحتين متقابلتين</button>
+    </div>
   </section>
 
   <section class="panel" id="pagesPanel" hidden>
@@ -60,8 +62,17 @@
       <h2>الصفحات <span class="badge" id="countBadge">0</span></h2>
       <button class="btn ghost small" id="clearBtn" type="button">مسح الكل</button>
     </div>
-    <p class="hint sortHint">اسحبي الكارت (أو علامة ⠿) وافلتيه في مكانه عشان تغيّري الترتيب</p>
+    <p class="hint sortHint">اسحبي الكارت (أو ⠿) لتغيير الترتيب · اضغطي على الصفحة لتكبيرها وترتيب محتواها</p>
     <div class="grid" id="grid"></div>
+  </section>
+
+  <section class="panel" id="costPanel" hidden>
+    <div class="costRow">
+      <div><span class="costNum" id="sheetCount">0</span><span class="costLbl">ورقة</span></div>
+      <div><span class="costNum" id="pageCount2">0</span><span class="costLbl">صفحة</span></div>
+      <div><span class="costNum" id="costValue">0</span><span class="costLbl">جنيه تقديري</span></div>
+    </div>
+    <p class="hint" id="costHint"></p>
   </section>
 
   <div class="spacer"></div>
@@ -71,37 +82,207 @@
   <div class="bbInfo"><strong id="bbCount">0</strong> صفحة</div>
   <div class="bbActions">
     <button class="btn ghost" id="previewBtn" type="button">معاينة</button>
-    <button class="btn primary" id="exportBtn" type="button">تنزيل PDF</button>
+    <button class="btn primary" id="exportBtn" type="button">تنزيل</button>
   </div>
 </div>
 
+<!-- camera -->
+<div class="modal" id="cameraModal" hidden>
+  <div class="sheet camSheet">
+    <header class="sheetHead">
+      <h3>صوّري الورقة</h3>
+      <button class="btn ghost small" id="camClose" type="button">إغلاق</button>
+    </header>
+    <div class="camStage">
+      <video id="camVideo" playsinline muted></video>
+      <div class="camFrame" aria-hidden="true"></div>
+    </div>
+    <p class="hint camHint" id="camHint">وجّهي الكاميرا على الورقة، وكل صورة بتدخل على طول.</p>
+    <div class="camBar">
+      <button class="btn primary big" id="camShoot" type="button">التقط</button>
+      <span class="camCount" id="camCount"></span>
+    </div>
+  </div>
+</div>
+
+<!-- PDF page picker -->
 <div class="modal" id="pickerModal" hidden>
   <div class="sheet">
     <header class="sheetHead">
       <h3>اختاري الصفحات</h3>
-      <button class="btn ghost small" id="pickClose" type="button" aria-label="إغلاق">✕</button>
+      <button class="btn ghost small" id="pickClose" type="button">✕</button>
     </header>
     <p class="fname" id="pickerName"></p>
     <div class="sheetTools">
       <button class="btn ghost small" id="pickAll" type="button">الكل</button>
       <button class="btn ghost small" id="pickNone" type="button">لا شيء</button>
-      <span class="hint" id="pickCount"></span>
+      <input class="rangeInput" id="pickRange" placeholder="مثال: 1-5، 8، 12-14" inputmode="numeric">
+      <button class="btn ghost small" id="pickRangeBtn" type="button">طبّقي</button>
     </div>
     <div class="pickGrid" id="pickGrid"></div>
     <footer class="sheetFoot">
+      <span class="hint" id="pickCount"></span>
       <button class="btn ghost" id="pickCancel" type="button">إلغاء</button>
       <button class="btn primary" id="pickAdd" type="button">أضيفي</button>
     </footer>
   </div>
 </div>
 
+<!-- page editor -->
+<div class="modal" id="editorModal" hidden>
+  <div class="sheet wide">
+    <header class="sheetHead">
+      <h3>ترتيب الصفحة</h3>
+      <button class="btn ghost small" id="editorClose" type="button">تم</button>
+    </header>
+    <div class="editorStage" id="editorStage">
+      <canvas id="editorCanvas"></canvas>
+    </div>
+    <div class="editorTools">
+      <button class="btn ghost small" id="edRotate" type="button">⟳ لف</button>
+      <button class="btn ghost small" id="edFit" type="button">ملء الصفحة</button>
+      <button class="btn ghost small" id="edReset" type="button">إرجاع</button>
+      <button class="btn ghost small" id="edEnhance" type="button">✨ تنضيف</button>
+      <button class="btn ghost small" id="edSplitV" type="button">قصّ نصين ↕</button>
+      <button class="btn ghost small" id="edSplitH" type="button">قصّ نصين ↔</button>
+      <button class="btn ghost small" id="edDup" type="button">تكرار</button>
+      <button class="btn ghost small danger" id="edDelete" type="button">حذف</button>
+    </div>
+    <p class="hint">اسحبي الصورة جوه الصفحة لتزقيها، واستخدمي الزوم للتكبير.</p>
+    <div class="zoomRow">
+      <span class="hint">تكبير</span>
+      <input type="range" id="edZoom" min="50" max="300" value="100">
+      <span class="hint" id="edZoomVal">100%</span>
+    </div>
+  </div>
+</div>
+
+<!-- preview -->
 <div class="modal" id="previewModal" hidden>
   <div class="sheet wide">
     <header class="sheetHead">
-      <h3>معاينة A4</h3>
+      <h3>معاينة قبل الطبع</h3>
       <button class="btn ghost small" id="previewClose" type="button">إغلاق</button>
     </header>
+    <div class="previewSummary" id="previewSummary"></div>
     <div class="previewBody" id="previewBody"></div>
+    <footer class="sheetFoot">
+      <button class="btn ghost" id="shareBtn" type="button">مشاركة</button>
+      <button class="btn ghost" id="jpgBtn" type="button">صور JPG</button>
+      <button class="btn primary" id="exportBtn2" type="button">تنزيل PDF</button>
+    </footer>
+  </div>
+</div>
+
+<!-- settings -->
+<div class="modal" id="settingsModal" hidden>
+  <div class="sheet">
+    <header class="sheetHead">
+      <h3>إعدادات الطبع</h3>
+      <button class="btn ghost small" id="settingsClose" type="button">✕</button>
+    </header>
+    <div class="settingsBody">
+      <div class="field">
+        <span class="label">مقاس الورق</span>
+        <div class="seg" id="paperSeg">
+          <button data-paper="A4" class="on" type="button">A4</button>
+          <button data-paper="A5" type="button">A5</button>
+          <button data-paper="A3" type="button">A3</button>
+          <button data-paper="custom" type="button">مخصص</button>
+        </div>
+        <div class="customSize" id="customSize" hidden>
+          <label>العرض <input type="number" id="customW" min="50" max="600" value="210"> مم</label>
+          <label>الطول <input type="number" id="customH" min="50" max="600" value="297"> مم</label>
+        </div>
+      </div>
+      <div class="field">
+        <span class="label">الهامش</span>
+        <div class="seg" id="marginSeg">
+          <button data-mm="0" type="button">بدون</button>
+          <button data-mm="5" class="on" type="button">٥ مم</button>
+          <button data-mm="10" type="button">١٠ مم</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="label">الصورة على الصفحة</span>
+        <div class="seg" id="fitSeg">
+          <button data-fit="contain" class="on" type="button">حسب المقاس</button>
+          <button data-fit="cover" type="button">ملء الصفحة</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="label">كام صفحة في الورقة</span>
+        <div class="seg" id="nupSeg">
+          <button data-nup="1" class="on" type="button">١</button>
+          <button data-nup="2" type="button">٢</button>
+          <button data-nup="4" type="button">٤</button>
+        </div>
+      </div>
+      <div class="field row">
+        <label class="switch"><input type="checkbox" id="duplexChk"><span>طباعة على الوشين</span></label>
+      </div>
+      <div class="field">
+        <span class="label">حجم الملف</span>
+        <div class="seg" id="qualitySeg">
+          <button data-q="high" type="button">أعلى جودة</button>
+          <button data-q="balanced" class="on" type="button">متوازن</button>
+          <button data-q="small" type="button">أصغر حجم</button>
+        </div>
+      </div>
+      <div class="field row">
+        <label class="switch"><input type="checkbox" id="enhanceChk" checked><span>تنضيف تلقائي لصور الكاميرا (قصّ + تبييض + تعديل الميل)</span></label>
+      </div>
+
+      <div class="field">
+        <span class="label">ترويسة لكل الصفحات</span>
+        <label class="switch"><input type="checkbox" id="headerChk"><span>تشغيل الترويسة</span></label>
+        <div class="triple" id="headerFields" hidden>
+          <input id="hSchool" placeholder="اسم المدرسة">
+          <input id="hSubject" placeholder="المادة">
+          <input id="hClass" placeholder="الصف">
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label">فوتر وترقيم</span>
+        <label class="switch"><input type="checkbox" id="footerChk" checked><span>ترقيم الصفحات</span></label>
+        <input id="fText" placeholder="نص الفوتر (اختياري)">
+      </div>
+
+      <div class="field">
+        <span class="label">علامة مائية</span>
+        <label class="switch"><input type="checkbox" id="wmChk"><span>تشغيل العلامة المائية</span></label>
+        <input id="wmText" placeholder="مثال: نسخة امتحان — سرّي">
+      </div>
+
+      <div class="field">
+        <span class="label">سعر الورقة (لحساب التكلفة)</span>
+        <input id="priceInput" type="number" min="0" step="0.25" value="1.5">
+      </div>
+
+      <div class="field">
+        <span class="label">اسم الملف</span>
+        <input id="nameInput" placeholder="جاهز-للطبع">
+      </div>
+    </div>
+    <footer class="sheetFoot">
+      <button class="btn primary" id="settingsDone" type="button">تم</button>
+    </footer>
+  </div>
+</div>
+
+<!-- history -->
+<div class="modal" id="historyModal" hidden>
+  <div class="sheet">
+    <header class="sheetHead">
+      <h3>آخر الملفات</h3>
+      <button class="btn ghost small" id="historyClose" type="button">✕</button>
+    </header>
+    <div class="historyBody" id="historyBody"></div>
+    <footer class="sheetFoot">
+      <span class="hint" id="storageHint"></span>
+      <button class="btn ghost" id="backupBtn" type="button">نسخة احتياطية</button>
+    </footer>
   </div>
 </div>
 
@@ -113,6 +294,11 @@
 
 <script src="vendor/pdf-lib.min.js"></script>
 <script src="vendor/pdf.min.js"></script>
+<script src="core.js"></script>
+<script src="enhance.js"></script>
+<script src="layout.js"></script>
 <script src="app.js"></script>
+<script src="export.js"></script>
+<script src="ui.js"></script>
 </body>
 </html>

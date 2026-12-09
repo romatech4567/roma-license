@@ -117,13 +117,19 @@
     }
     var fit = opts.fit || App.state.fit;
     var crop = L.cropOf(item);
-    var scaleInfo = L.fitScale(item, box, fit);
-    var s = scaleInfo.s, view = scaleInfo.view;
+    var view = item.view || { s: 1, dx: 0, dy: 0 };
     var src = await L.renderSource(item, Math.max(400, Math.round(box.w * (opts.dpr || 2))));
     if (!src) return;
 
     var sx = src.width * crop.x, sy = src.height * crop.y;
     var sw = src.width * crop.w, sh = src.height * crop.h;
+    // المقياس من مقاس اللي ات رسم فعلاً، عشان الجودة العالية ما تقصّش الصفحة
+    var odd = (item.rot || 0) % 180 !== 0;
+    var ew = odd ? sh : sw, eh = odd ? sw : sh;
+    var base = (fit === 'cover')
+      ? Math.max(box.w / ew, box.h / eh)
+      : Math.min(box.w / ew, box.h / eh);
+    var s = base * (view.s || 1);
     var dw = sw * s, dh = sh * s;
     var cx = box.x + box.w / 2 + (view.dx || 0) * box.w;
     var cy = box.y + box.h / 2 + (view.dy || 0) * box.h;
@@ -148,6 +154,17 @@
     }
     if (kind === 'footer' && s.footer.on && s.footer.text) return s.footer.text;
     return '';
+  };
+
+  // المساحة اللي المحتوى بيرسم فيها بعد ما نحجز شريط الترويسة والفوتر
+  L.contentBox = function (box, pxPerPt) {
+    var s = App.state;
+    var fs = 10 * (pxPerPt || 1);
+    var top = L.overlayText('header') ? fs * 2.6 : 0;
+    var bot = s.footer.on ? fs * 2.4 : 0;
+    var h = box.h - top - bot;
+    if (h < box.h * 0.25) { top = 0; bot = 0; h = box.h; }
+    return { x: box.x, y: box.y + top, w: box.w, h: h };
   };
 
   L.drawOverlays = function (ctx, box, pageNo, opts) {
@@ -225,7 +242,7 @@
       var item = sheet.slots[i];
       var b = boxes[i];
       if (!item) { ctx.fillStyle = '#fff'; ctx.fillRect(b.x, b.y, b.w, b.h); continue; }
-      await L.drawItem(ctx, item, b, { dpr: dpr, fit: App.state.fit });
+      await L.drawItem(ctx, item, L.contentBox(b, pxPerPt), { dpr: dpr, fit: App.state.fit });
       var pageNo = sheet.startIndex + i + 1;
       L.drawOverlays(ctx, b, pageNo, { pxPerPt: pxPerPt });
       if ((Number(App.state.nup) || 1) > 1) {
@@ -257,7 +274,7 @@
     ctx.setLineDash([4, 4]);
     ctx.strokeRect(box.x, box.y, box.w, box.h);
     ctx.setLineDash([]);
-    await L.drawItem(ctx, item, box, { dpr: dpr, fit: App.state.fit });
+    await L.drawItem(ctx, item, L.contentBox(box, pxPerPt), { dpr: dpr, fit: App.state.fit });
     L.drawOverlays(ctx, box, 1, { pxPerPt: pxPerPt });
     return box;
   };

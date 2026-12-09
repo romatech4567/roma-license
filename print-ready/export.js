@@ -91,12 +91,17 @@
             emb = list[0];
             embeds.set(key, emb);
           }
-          var b = boxes[i];
+          var b = App.layout.contentBox(boxes[i], 1);
           var sc = fit === 'cover'
             ? Math.max(b.w / emb.width, b.h / emb.height)
             : Math.min(b.w / emb.width, b.h / emb.height);
           var w = emb.width * sc, h = emb.height * sc;
-          page.drawPage(emb, { x: b.x + (b.w - w) / 2, y: b.y + (b.h - h) / 2, width: w, height: h });
+          // إحداثيات PDF من تحت لفوق، فبنقلب المحور الرأسي
+          page.drawPage(emb, {
+            x: b.x + (b.w - w) / 2,
+            y: paper.h - (b.y + (b.h + h) / 2),
+            width: w, height: h
+          });
         }
         if (vectorOk) {
           var ov = await overlayLayer(sheet, q.dpi);

@@ -160,7 +160,7 @@
   }
 
   function tableStyle(count) {
-    var rowh = Math.max(6.2, Math.min(10.5, 210 / Math.max(1, count)));
+    var rowh = Math.max(6.1, Math.min(10, 198 / Math.max(1, count)));
     var fs = rowh >= 9 ? 11.5 : rowh >= 8 ? 10.8 : rowh >= 7 ? 10 : 9.4;
     var seatFs = Math.max(11, Math.min(16, rowh * 1.6));
     return 'style="--rowh:' + rowh.toFixed(2) + 'mm;font-size:' + fs.toFixed(1) + 'pt;--seatfs:' + seatFs.toFixed(1) + 'pt"';

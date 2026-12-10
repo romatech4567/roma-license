@@ -166,7 +166,7 @@ table.sheetTable td.seat{font-weight:700}
 
 /* بطاقات أرقام الجلوس: 6 في الصفحة */
 .slipsGrid{
-  display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:80mm;gap:5mm;flex:1;
+  display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:84mm;gap:5mm;flex:1;
 }
 .slip{
   border:1.5px dashed #7a8794;border-radius:6px;padding:6mm 5mm;
@@ -199,6 +199,6 @@ table.sheetTable td.seat{font-weight:700}
     page-break-after:always;break-after:page;
   }
   .page:last-child{page-break-after:auto;break-after:auto}
-  .slipsGrid{grid-auto-rows:80mm}
+  .slipsGrid{grid-auto-rows:84mm}
 }
 #printArea{display:none}

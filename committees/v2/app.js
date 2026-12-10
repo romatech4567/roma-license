@@ -155,7 +155,7 @@
     var items = ['<div><b>عدد الطلاب</b><span>' + c.count + '</span></div>',
                  '<div><b>أرقام الجلوس</b><span>' + c.from + ' - ' + c.to + '</span></div>'];
     if (s.date) items.push('<div><b>التاريخ</b><span>' + esc(s.date) + '</span></div>');
-    if (s.stage) items.push('<div><b>المرحلة</b><span>' + esc(s.stage) + '</span></div>');
+
     return '<div class="metaRow">' + items.join('') + '</div>';
   }
 
@@ -173,7 +173,6 @@
         '<td class="idx">' + (k + 1) + '</td>' +
         '<td class="seat">' + (c.from + k) + '</td>' +
         '<td class="name">' + esc(name) + '</td>' +
-        '<td class="room">' + esc(c.room) + '</td>' +
         '<td></td>' +
       '</tr>';
     }).join('');
@@ -181,8 +180,8 @@
       headBlock('كشف لجنة', c) +
       metaRow(c) +
       '<table class="sheetTable" ' + tableStyle(c.count) + '>' +
-        '<colgroup><col style="width:10mm"><col style="width:26mm"><col><col style="width:16mm"><col style="width:32mm"></colgroup>' +
-        '<thead><tr><th>م</th><th>رقم الجلوس</th><th>اسم الطالب</th><th>الفصل</th><th>التوقيع</th></tr></thead>' +
+        '<colgroup><col style="width:10mm"><col style="width:28mm"><col><col style="width:36mm"></colgroup>' +
+        '<thead><tr><th>م</th><th>رقم الجلوس</th><th>اسم الطالب</th><th>التوقيع</th></tr></thead>' +
         '<tbody>' + rows + '</tbody>' +
       '</table>' +
       '<div class="foot"><div><div class="line">رئيس اللجنة</div></div><div><div class="line">ملاحظ اللجنة</div></div></div>' +

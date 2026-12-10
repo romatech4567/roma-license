@@ -237,7 +237,7 @@
       '<div>' +
         (s.school ? '<div class="s-school">' + esc(s.school) + '</div>' : '') +
         (s.stage ? '<div class="s-stage">' + esc(s.stage) + '</div>' : '') +
-        '<div class="s-comm">لجنة رقم ' + c.no + ' — فصل ' + esc(c.room) + '</div>' +
+        '<div class="s-comm">لجنة رقم ' + c.no + ' - فصل ' + esc(c.room) + '</div>' +
       '</div>' +
       '<div>' +
         '<div class="s-seatLabel">رقم الجلوس</div>' +

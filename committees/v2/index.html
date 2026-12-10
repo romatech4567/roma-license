@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10314f">
+<title>كشوف اللجان وأرقام الجلوس - النسخة ٢</title>
+<link rel="stylesheet" href="app.css?v=1">
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">لجان</div>
+      <div class="brandText">
+        <h1>كشوف اللجان وأرقام الجلوس</h1>
+        <p>أسماء ← ترقيم ← توزيع لجان ← طباعة A4</p>
+      </div>
+    </div>
+    <div class="topActions">
+      <span class="verTag">نسخة ٢</span>
+      <button class="iconBtn" id="resetBtn" type="button" title="بدء من جديد">↺</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+
+    <section class="card">
+      <h2 class="cardTitle"><span class="step">١</span> أسماء الطلاب</h2>
+      <div class="row">
+        <button class="btn primary" id="pickBtn" type="button">استيراد ملف Excel أو CSV</button>
+        <span class="hint" id="fileHint">xlsx / xls / csv</span>
+      </div>
+      <input id="fileInput" type="file" accept=".xlsx,.xls,.csv" hidden>
+      <div class="dropzone" id="dropzone">اسحبي الملف هنا</div>
+      <label class="lbl" for="namesBox">الأسماء، كل اسم في سطر (تقدري تعدّلي هنا)</label>
+      <textarea id="namesBox" spellcheck="false" placeholder="أحمد محمد علي&#10;سارة إبراهيم حسن"></textarea>
+      <div class="stats" id="stats"></div>
+    </section>
+
+    <section class="card">
+      <h2 class="cardTitle"><span class="step">٢</span> الإعدادات</h2>
+      <div class="grid2">
+        <label class="field">
+          <span>المرحلة الدراسية</span>
+          <input id="stage" list="stageList" placeholder="رابعة ابتدائي">
+          <datalist id="stageList">
+            <option value="أولى ابتدائي"></option><option value="ثانية ابتدائي"></option>
+            <option value="ثالثة ابتدائي"></option><option value="رابعة ابتدائي"></option>
+            <option value="خامسة ابتدائي"></option><option value="سادسة ابتدائي"></option>
+            <option value="أولى إعدادي"></option><option value="ثانية إعدادي"></option>
+            <option value="ثالثة إعدادي"></option>
+          </datalist>
+        </label>
+        <label class="field"><span>اسم المدرسة <i>اختياري</i></span><input id="school" placeholder="مدرسة …"></label>
+        <label class="field"><span>الإدارة التعليمية <i>اختياري</i></span><input id="admin" placeholder="إدارة … التعليمية"></label>
+        <label class="field"><span>التاريخ</span><input id="dateBox" placeholder="10/12/2026"></label>
+        <label class="field"><span>بداية رقم الجلوس</span><input id="startSeat" type="number" min="0" step="1" value="1" inputmode="numeric"></label>
+        <label class="field"><span>عدد الطلاب في اللجنة</span><input id="per" type="number" min="1" step="1" value="20" inputmode="numeric"></label>
+        <label class="field"><span>أول رقم فصل</span><input id="firstRoom" type="number" min="0" step="1" value="1" inputmode="numeric"></label>
+        <label class="field"><span>الدور</span><input id="floor" placeholder="الأول"></label>
+      </div>
+    </section>
+
+    <section class="card" id="commPanel" hidden>
+      <h2 class="cardTitle"><span class="step">٣</span> اللجان</h2>
+      <div class="tableWrap">
+        <table class="commTable">
+          <thead><tr><th>اللجنة</th><th>أرقام الجلوس</th><th>العدد</th><th>رقم الفصل</th><th>الدور</th></tr></thead>
+          <tbody id="commBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="outPanel" hidden>
+      <h2 class="cardTitle"><span class="step">٤</span> الطباعة</h2>
+      <div class="segmented" role="tablist">
+        <button class="seg on" data-view="committee" type="button">كشف لجنة</button>
+        <button class="seg" data-view="roll" type="button">كشف مناداة</button>
+        <button class="seg" data-view="slips" type="button">البطاقات</button>
+      </div>
+      <div class="btnRow">
+        <button class="btn primary big" id="printOne" type="button">طباعة المعروض</button>
+        <button class="btn gold big" data-print="all" type="button">طباعة الكل</button>
+      </div>
+      <div class="btnRow small">
+        <button class="btn ghost" data-print="committee" type="button">كشوف اللجان</button>
+        <button class="btn ghost" data-print="roll" type="button">كشوف المناداة</button>
+        <button class="btn ghost" data-print="slips" type="button">البطاقات</button>
+      </div>
+      <p class="tip">في نافذة الطباعة: مقاس A4، ومقياس 100%، وشيلي خيار «هوامش إضافية» لو ظهر.</p>
+    </section>
+
+    <section class="previewWrap" id="previewWrap" hidden>
+      <div class="previewBar">
+        <span class="hint" id="previewLabel">معاينة</span>
+        <span class="spacer"></span>
+        <button class="chip" id="zoomOut" type="button">−</button>
+        <span class="hint" id="zoomLabel">100%</span>
+        <button class="chip" id="zoomIn" type="button">＋</button>
+      </div>
+      <div id="previewArea"></div>
+    </section>
+
+    <p class="footNote">كل حاجة على جهازك، مفيش رفع لأي نت.</p>
+  </main>
+</div>
+
+<div id="printArea" aria-hidden="true"></div>
+
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10314f">
+<title>أداة كشوف اللجان وأرقام الجلوس</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">لجان</div>
+      <div class="brandText">
+        <h1>كشوف اللجان وأرقام الجلوس</h1>
+        <p>استيراد أسماء الطلاب ← ترقيم ← توزيع لجان ← طباعة</p>
+      </div>
+    </div>
+    <button class="iconBtn" id="resetBtn" type="button" title="بدء من جديد">↺</button>
+  </header>
+
+  <main class="wrap">
+
+    <section class="panel">
+      <h2 class="panelTitle"><span class="num">١</span> أسماء الطلاب</h2>
+      <div class="row">
+        <button class="btn primary" id="pickBtn" type="button">📄 استيراد ملف Excel أو CSV</button>
+        <span class="hint" id="fileHint">xlsx / xls / csv — عمود أسماء بس</span>
+      </div>
+      <input id="fileInput" type="file" accept=".xlsx,.xls,.csv" hidden>
+      <div class="dropzone" id="dropzone">اسحبي الملف هنا (على الكمبيوتر)</div>
+      <label class="lbl" for="namesBox">الأسماء (كل اسم في سطر) — تقدري تعدّلي أو تضيفي يدوي</label>
+      <textarea id="namesBox" spellcheck="false" placeholder="أحمد محمد علي&#10;سارة إبراهيم حسن&#10;محمود عبد الرحمن"></textarea>
+      <div class="stats" id="stats"></div>
+    </section>
+
+    <section class="panel">
+      <h2 class="panelTitle"><span class="num">٢</span> الإعدادات</h2>
+      <div class="grid2">
+        <label class="field">
+          <span>المرحلة الدراسية</span>
+          <input id="stage" list="stageList" placeholder="رابعة ابتدائي">
+          <datalist id="stageList">
+            <option value="أولى ابتدائي"></option>
+            <option value="ثانية ابتدائي"></option>
+            <option value="ثالثة ابتدائي"></option>
+            <option value="رابعة ابتدائي"></option>
+            <option value="خامسة ابتدائي"></option>
+            <option value="سادسة ابتدائي"></option>
+            <option value="أولى إعدادي"></option>
+            <option value="ثانية إعدادي"></option>
+            <option value="ثالثة إعدادي"></option>
+          </datalist>
+        </label>
+        <label class="field">
+          <span>اسم المدرسة <i>(اختياري)</i></span>
+          <input id="school" placeholder="مدرسة …">
+        </label>
+        <label class="field">
+          <span>الإدارة التعليمية <i>(اختياري)</i></span>
+          <input id="admin" placeholder="إدارة … التعليمية">
+        </label>
+        <label class="field">
+          <span>التاريخ</span>
+          <input id="dateBox" placeholder="10/12/2026">
+        </label>
+        <label class="field">
+          <span>بداية رقم الجلوس</span>
+          <input id="startSeat" type="number" min="0" step="1" value="1" inputmode="numeric">
+        </label>
+        <label class="field">
+          <span>عدد الطلاب في اللجنة</span>
+          <input id="per" type="number" min="1" step="1" value="20" inputmode="numeric">
+        </label>
+        <label class="field">
+          <span>أول رقم فصل</span>
+          <input id="firstRoom" type="number" min="0" step="1" value="1" inputmode="numeric">
+        </label>
+        <label class="field">
+          <span>الدور</span>
+          <input id="floor" placeholder="الأول">
+        </label>
+      </div>
+      <p class="hint">رقم الفصل والدور بيتوزّعوا تلقائي على اللجان، وتقدري تغيّرهم لكل لجنة في الجدول تحت.</p>
+    </section>
+
+    <section class="panel" id="commPanel" hidden>
+      <h2 class="panelTitle"><span class="num">٣</span> اللجان</h2>
+      <div class="tableWrap">
+        <table class="commTable">
+          <thead>
+            <tr><th>اللجنة</th><th>أرقام الجلوس</th><th>العدد</th><th>رقم الفصل</th><th>الدور</th></tr>
+          </thead>
+          <tbody id="commBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" id="outPanel" hidden>
+      <h2 class="panelTitle"><span class="num">٤</span> المعاينة والطباعة</h2>
+      <div class="btnGrid">
+        <button class="btn primary" data-print="committee" type="button">🖨️ كشوف اللجان</button>
+        <button class="btn primary" data-print="roll" type="button">🖨️ كشوف المناداة</button>
+        <button class="btn primary" data-print="slips" type="button">🖨️ بطاقات أرقام الجلوس</button>
+        <button class="btn gold" data-print="all" type="button">🖨️ طباعة الكل</button>
+      </div>
+      <div class="row previewRow">
+        <span class="hint">معاينة:</span>
+        <button class="chip" data-view="committee" type="button">كشف لجنة</button>
+        <button class="chip" data-view="roll" type="button">كشف مناداة</button>
+        <button class="chip" data-view="slips" type="button">بطاقات</button>
+        <span class="spacer"></span>
+        <button class="chip" id="zoomOut" type="button">−</button>
+        <span class="hint" id="zoomLabel">100%</span>
+        <button class="chip" id="zoomIn" type="button">＋</button>
+      </div>
+    </section>
+
+    <section class="previewWrap" id="previewWrap" hidden>
+      <div id="previewArea"></div>
+    </section>
+
+    <p class="footNote">🔒 كل حاجة بتشتغل على جهازك، مفيش رفع لأي نت.</p>
+  </main>
+</div>
+
+<div id="printArea" aria-hidden="true"></div>
+
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -199,7 +199,7 @@
       headBlock('كشف لجنة', 'لجنة رقم ' + c.no, c) +
       metaRow(c) +
       tableStyle(c.count) +
-        '<colgroup><col style="width:11mm"><col style="width:24mm"><col><col style="width:36mm"></colgroup>' +
+        '<colgroup><col style="width:11mm"><col style="width:28mm"><col><col style="width:36mm"></colgroup>' +
         '<thead><tr><th>م</th><th>رقم الجلوس</th><th>اسم الطالب</th><th>التوقيع</th></tr></thead>' +
         '<tbody>' + rows + '</tbody>' +
       '</table>' +
@@ -223,7 +223,7 @@
       headBlock('كشف مناداة', 'لجنة رقم ' + c.no, c) +
       metaRow(c) +
       tableStyle(c.count) +
-        '<colgroup><col style="width:11mm"><col style="width:24mm"><col><col style="width:20mm"><col style="width:20mm"><col style="width:32mm"></colgroup>' +
+        '<colgroup><col style="width:11mm"><col style="width:28mm"><col><col style="width:20mm"><col style="width:20mm"><col style="width:32mm"></colgroup>' +
         '<thead><tr><th>م</th><th>رقم الجلوس</th><th>اسم الطالب</th><th>حاضر</th><th>غائب</th><th>ملاحظات</th></tr></thead>' +
         '<tbody>' + rows + '</tbody>' +
       '</table>' +

@@ -151,16 +151,16 @@ table.commTable .range{color:var(--muted);font-size:13.5px;white-space:nowrap}
   border:1px solid #c9d4e0;border-radius:6px;padding:5px 8px;background:#f7f9fc;
 }
 .meta-row b{font-weight:700}
-table.sheetTable{width:100%;border-collapse:collapse;font-size:10.5pt}
+table.sheetTable{width:100%;border-collapse:collapse;font-size:10.5pt;table-layout:fixed}
 table.sheetTable th,table.sheetTable td{border:1px solid #4a5a6a;padding:0 4px;text-align:center;vertical-align:middle}
-table.sheetTable th{background:#eef2f7;font-weight:700;height:9mm;font-size:10.5pt}
+table.sheetTable th{background:#eef2f7;font-weight:700;height:9mm;font-size:inherit;padding:1mm 2mm}
 table.sheetTable td.name{text-align:right;padding-right:6px}
-table.sheetTable tbody tr{height:8.6mm}
-table.sheetTable td.idx{width:9mm;color:#333}
-table.sheetTable td.seat{width:20mm;font-weight:700}
-table.sheetTable td.sign{width:32mm}
-table.sheetTable td.mark{width:17mm}
-table.sheetTable td.notes{width:30mm}
+table.sheetTable tbody tr{height:var(--rowh,8.6mm)}
+table.sheetTable td.idx{color:#333}
+table.sheetTable td.seat{font-weight:700}
+
+
+
 .sign-row{display:flex;justify-content:space-between;gap:20px;margin-top:10mm;font-size:10.5pt}
 .sign-row span{flex:1;text-align:center;border-top:1px dotted #666;padding-top:4px}
 

@@ -179,6 +179,12 @@
     return '<div class="meta-row">' + parts.join('') + '</div>';
   }
 
+  function tableStyle(count) {
+    var rowh = Math.max(5.6, Math.min(10, 205 / Math.max(1, count)));
+    var fs = rowh >= 8.4 ? 10.5 : rowh >= 7.2 ? 9.9 : 9.2;
+    return '<table class="sheetTable" style="--rowh:' + rowh.toFixed(2) + 'mm;font-size:' + fs + 'pt">';
+  }
+
   function committeePage(c) {
     var st = studentsOf(c);
     var rows = st.map(function (name, k) {
@@ -192,8 +198,9 @@
     return '<div class="page"><div class="pg-inner">' +
       headBlock('كشف لجنة', 'لجنة رقم ' + c.no, c) +
       metaRow(c) +
-      '<table class="sheetTable">' +
-        '<thead><tr><th style="width:9mm">م</th><th style="width:20mm">رقم الجلوس</th><th>اسم الطالب</th><th style="width:32mm">التوقيع</th></tr></thead>' +
+      tableStyle(c.count) +
+        '<colgroup><col style="width:11mm"><col style="width:24mm"><col><col style="width:36mm"></colgroup>' +
+        '<thead><tr><th>م</th><th>رقم الجلوس</th><th>اسم الطالب</th><th>التوقيع</th></tr></thead>' +
         '<tbody>' + rows + '</tbody>' +
       '</table>' +
       '<div class="sign-row"><span>رئيس اللجنة</span><span>ملاحظ اللجنة</span></div>' +
@@ -215,8 +222,9 @@
     return '<div class="page"><div class="pg-inner">' +
       headBlock('كشف مناداة', 'لجنة رقم ' + c.no, c) +
       metaRow(c) +
-      '<table class="sheetTable">' +
-        '<thead><tr><th style="width:9mm">م</th><th style="width:20mm">رقم الجلوس</th><th>اسم الطالب</th><th style="width:17mm">حاضر</th><th style="width:17mm">غائب</th><th style="width:30mm">ملاحظات</th></tr></thead>' +
+      tableStyle(c.count) +
+        '<colgroup><col style="width:11mm"><col style="width:24mm"><col><col style="width:20mm"><col style="width:20mm"><col style="width:32mm"></colgroup>' +
+        '<thead><tr><th>م</th><th>رقم الجلوس</th><th>اسم الطالب</th><th>حاضر</th><th>غائب</th><th>ملاحظات</th></tr></thead>' +
         '<tbody>' + rows + '</tbody>' +
       '</table>' +
       '<div class="sign-row"><span>عدد الحاضرين: ........</span><span>عدد الغائبين: ........</span><span>توقيع الملاحظ</span></div>' +

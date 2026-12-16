@@ -41,7 +41,9 @@
   .money-in:focus{outline:2px solid var(--gold-soft); border-color:var(--gold)}
   .hint{font-size:12px; color:var(--muted)}
 
-  .summary{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:12px}
+  .summary{display:grid; grid-template-columns:repeat(6,1fr); gap:8px; margin-top:12px}
+  .summary .stat{grid-column:span 2}
+  .summary .stat.wide{grid-column:span 3}
   .stat{background:#fffdf9; border:1px solid var(--line); border-radius:12px; padding:8px 6px; text-align:center}
   .stat b{display:block; font-size:15px; font-weight:800; letter-spacing:-.2px}
   .stat span{display:block; font-size:11px; color:var(--muted); margin-top:2px}
@@ -210,10 +212,11 @@
         <span class="hint">ج.م — غيّريها براحتك، والحساب بيتظبط لوحده</span>
       </div>
       <div class="summary">
-        <div class="stat"><b id="s-est">0</b><span>المتوقع لو هتشتري كله</span></div>
+        <div class="stat"><b id="s-all">0</b><span>قيمة القايمة كلها</span></div>
+        <div class="stat"><b id="s-have">0</b><span>عندي (مش محسوبة)</span></div>
         <div class="stat"><b id="s-need">0</b><span>المطلوب منك فعلاً</span></div>
-        <div class="stat"><b id="s-spent">0</b><span>اللي اتدفع</span></div>
-        <div class="stat" id="s-rem-box"><b id="s-rem">0</b><span>المتبقي من الميزانية</span></div>
+        <div class="stat wide"><b id="s-spent">0</b><span>اللي اتدفع</span></div>
+        <div class="stat wide" id="s-rem-box"><b id="s-rem">0</b><span>المتبقي من الميزانية</span></div>
       </div>
       <div class="bar" id="bar"><i></i></div>
       <div class="counts" id="s-counts"></div>
@@ -568,17 +571,18 @@
   }
 
   function totals(){
-    var need = 0, spent = 0, count = 0, needCount = 0, have = 0, bought = 0, haveVal = 0;
+    var need = 0, spent = 0, count = 0, needCount = 0, have = 0, bought = 0, haveVal = 0, allValue = 0;
     state.cats.forEach(function(c){
       c.items.forEach(function(it){
         var nq = needQty(it), cost = costOf(it);
         count++;
+        allValue += (it.q || 0) * (it.p || 0);
         if (it.done || it.a > 0){ bought++; spent += cost; }
         else if (nq > 0){ need += cost; needCount++; }
         if ((it.have || 0) > 0){ have++; haveVal += Math.min(it.have, it.q || 0) * (it.p || 0); }
       });
     });
-    return { est: need + spent, need: need, spent: spent, remaining: state.budget - (need + spent),
+    return { allValue: allValue, need: need, spent: spent, remaining: state.budget - (need + spent),
              count: count, needCount: needCount, have: have, bought: bought, haveVal: haveVal };
   }
 
@@ -669,12 +673,13 @@
 
   function renderTotals(){
     var t = totals();
-    $("s-est").textContent = fmt(t.est);
+    $("s-all").textContent = fmt(t.allValue);
+    $("s-have").textContent = t.have ? fmt(t.haveVal) : "0";
     $("s-need").textContent = fmt(t.need);
     $("s-spent").textContent = fmt(t.spent);
     $("s-rem").textContent = fmt(t.remaining);
     $("s-counts").innerHTML = "مطلوب <b>" + t.needCount + "</b> بند" +
-      (t.have ? " · عندي <b>" + t.have + "</b> بقيمة " + fmt(t.haveVal) : "") +
+      (t.have ? " · عندي <b>" + t.have + "</b> بند" : "") +
       " · اشتريت <b>" + t.bought + "</b> من " + t.count;
     $("c-all").textContent = t.count;
     $("c-need").textContent = t.needCount;
@@ -782,7 +787,8 @@
       '<div class="p-sub">' + t.count + ' بند · أسعار تقديرية لمصر (ديسمبر ٢٠٢٦) — اكتبي أسعارك الحقيقية على الورق أو في التطبيق</div></div>' +
       '<div class="p-sums">' +
         '<div><b>' + fmt(state.budget) + '</b>الميزانية</div>' +
-        '<div><b>' + fmt(t.est) + '</b>المتوقع لو هتشتري كله</div>' +
+        '<div><b>' + fmt(t.allValue) + '</b>قيمة القايمة كلها</div>' +
+        '<div><b>' + (t.have ? fmt(t.haveVal) : "0") + '</b>عندي</div>' +
         '<div><b>' + fmt(t.need) + '</b>المطلوب منك فعلاً</div>' +
         '<div><b>' + fmt(t.spent) + '</b>اللي اتدفع</div>' +
         '<div><b>' + fmt(t.remaining) + '</b>المتبقي</div>' +

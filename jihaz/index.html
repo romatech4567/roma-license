@@ -305,7 +305,7 @@
         { n:"معلقات حيطة (طقم)", q:1, p:600 },
         { n:"رف حيطة ديكور", q:2, p:450 },
         { n:"ورق حائط ذاتي اللصق (رول)", q:2, p:500 },
-        { n:"حصيرة باب (دور مات)", q:1, p:300 }
+        { n:"حصيرة باب (دور مات)", q:1, p:300 },
       ]},
       { id:"bath", name:"الحمام", items:[
         { n:"طقم فوط ٦ قطع", q:2, p:1500 },
@@ -450,22 +450,27 @@
         if (typeof it.p !== "number") it.p = 0;
       });
     });
-    ensureCats();
+    migrate();
+    save();
   }
 
-  function ensureCats(){
-    var have = {};
-    state.cats.forEach(function(c){ have[c.id] = true; });
-    var at = -1;
-    state.cats.forEach(function(c, i){ if (c.id === "bedroom") at = i; });
-    var added = 0;
-    DEFAULT.cats.forEach(function(dc){
-      if (have[dc.id]) return;
-      var copy = clone(dc);
-      copy.items.forEach(function(it){ it.id = "i" + (++uid); it.a = null; it.done = false; });
-      if (at >= 0) { state.cats.splice(at + 1 + added, 0, copy); added++; }
-      else state.cats.push(copy);
-    });
+  function migrate(){
+    if (state.ver >= 2) return;
+    var has = false;
+    state.cats.forEach(function(c){ if (c.id === "decor") has = true; });
+    if (!has){
+      var src = null;
+      DEFAULT.cats.forEach(function(dc){ if (dc.id === "decor") src = dc; });
+      if (src){
+        var copy = clone(src);
+        copy.items.forEach(function(it){ it.id = "i" + (++uid); it.a = null; it.done = false; });
+        var at = -1;
+        state.cats.forEach(function(c, i){ if (c.id === "bedroom") at = i; });
+        if (at >= 0) state.cats.splice(at + 1, 0, copy);
+        else state.cats.push(copy);
+      }
+    }
+    state.ver = 2;
   }
 
   function save(){
@@ -795,7 +800,7 @@
               if (typeof it.q !== "number") it.q = 1;
               if (typeof it.p !== "number") it.p = 0;
             });});
-            ensureCats();
+            migrate();
             save();
             $("budget").value = state.budget;
             render();

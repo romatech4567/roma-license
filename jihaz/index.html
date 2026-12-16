@@ -1,0 +1,778 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>جهاز العروسة — قايمة من الألف للياء</title>
+<meta name="theme-color" content="#fbf8f3">
+<style>
+  :root{
+    --bg:#fbf8f3; --card:#ffffff; --ink:#2a2520; --muted:#8b8378;
+    --gold:#a8813f; --gold-soft:#f3e9d6; --green:#2f6b5f; --red:#b03a2e;
+    --line:#e8e0d2; --shadow:0 1px 2px rgba(42,37,32,.06), 0 6px 18px rgba(42,37,32,.05);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"Cairo","Noto Kufi Arabic","Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;
+    font-size:16px; line-height:1.5; -webkit-text-size-adjust:100%;
+    padding-bottom:40px;
+  }
+  .wrap{max-width:860px; margin:0 auto; padding:0 12px}
+  header.top{padding:22px 0 10px; text-align:center}
+  .kicker{font-size:12px; letter-spacing:.18em; color:var(--gold); text-transform:uppercase}
+  h1{font-size:26px; margin:6px 0 4px; font-weight:800; letter-spacing:-.2px}
+  .sub{font-size:13.5px; color:var(--muted); margin:0}
+  .orn{color:var(--gold); font-size:14px; letter-spacing:.5em; margin-top:6px}
+
+  /* budget + summary */
+  .budget-card{
+    background:var(--card); border:1px solid var(--line); border-radius:16px;
+    padding:14px; margin:14px 0 10px; box-shadow:var(--shadow);
+  }
+  .budget-line{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+  .budget-line label{font-size:14px; font-weight:700}
+  .money-in{
+    font-family:inherit; font-size:17px; font-weight:800; color:var(--ink);
+    border:1px solid var(--line); background:#fffdf9; border-radius:10px;
+    padding:8px 10px; width:150px; text-align:center;
+  }
+  .money-in:focus{outline:2px solid var(--gold-soft); border-color:var(--gold)}
+  .hint{font-size:12px; color:var(--muted)}
+
+  .summary{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:12px}
+  .stat{background:#fffdf9; border:1px solid var(--line); border-radius:12px; padding:8px 6px; text-align:center}
+  .stat b{display:block; font-size:15px; font-weight:800; letter-spacing:-.2px}
+  .stat span{display:block; font-size:11px; color:var(--muted); margin-top:2px}
+  .stat.ok b{color:var(--green)} .stat.bad b{color:var(--red)}
+  .bar{height:8px; border-radius:99px; background:#eee7da; overflow:hidden; margin-top:12px}
+  .bar > i{display:block; height:100%; width:0%; background:linear-gradient(90deg,var(--green),#6aa08f); transition:width .25s}
+  .bar.over > i{background:linear-gradient(90deg,#c2554a,var(--red))}
+
+  /* toolbar */
+  .tools{display:flex; gap:8px; flex-wrap:wrap; margin:12px 0 4px}
+  button{font-family:inherit; cursor:pointer}
+  .btn{
+    border:1px solid var(--line); background:#fff; color:var(--ink);
+    border-radius:12px; padding:9px 13px; font-size:14px; font-weight:700;
+    box-shadow:var(--shadow);
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:var(--ink); color:#fff; border-color:var(--ink)}
+  .btn.gold{background:var(--gold); color:#fff; border-color:var(--gold)}
+  .search{
+    flex:1 1 100%; min-width:150px; border:1px solid var(--line); border-radius:12px;
+    padding:9px 12px; font-family:inherit; font-size:14px; background:#fff; color:var(--ink);
+  }
+  .search:focus{outline:2px solid var(--gold-soft); border-color:var(--gold)}
+
+  /* categories */
+  .cat{background:var(--card); border:1px solid var(--line); border-radius:16px; margin:12px 0; box-shadow:var(--shadow); overflow:hidden}
+  .cat-head{display:flex; align-items:center; gap:10px; padding:12px 14px; background:linear-gradient(180deg,#fffdf8,#fdf9f1); border-bottom:1px solid var(--line); cursor:pointer}
+  .cat-head h2{font-size:16.5px; margin:0; font-weight:800; flex:1}
+  .cat-head .sum{font-size:12.5px; color:var(--muted); white-space:nowrap}
+  .cat-head .chev{color:var(--gold); font-size:12px; transition:transform .2s}
+  .cat.closed .chev{transform:rotate(-90deg)}
+  .cat.closed .rows, .cat.closed .cat-foot{display:none}
+
+  .row{display:grid; grid-template-columns:26px 1fr 92px 20px; gap:7px; align-items:center; padding:9px 11px; border-bottom:1px solid #f3ede2}
+  .row:last-child{border-bottom:0}
+  .row.hide{display:none}
+  .chk{
+    width:26px; height:26px; border-radius:9px; border:1.8px solid #d8cdb8; background:#fff;
+    color:transparent; font-size:15px; line-height:1; display:flex; align-items:center; justify-content:center; padding:0;
+  }
+  .chk[aria-pressed="true"]{background:var(--green); border-color:var(--green); color:#fff}
+  .info{min-width:0}
+  .name{
+    width:100%; border:0; background:transparent; font-family:inherit; font-size:15px; font-weight:700; color:var(--ink);
+    padding:2px 0; border-bottom:1px dashed transparent;
+  }
+  .name:focus{outline:0; border-bottom-color:var(--gold); background:#fffdf6}
+  .row.done .name{color:var(--muted); text-decoration:line-through}
+  .meta{display:flex; align-items:center; gap:5px; flex-wrap:nowrap; min-width:0; font-size:12px; color:var(--muted); margin-top:4px}
+  .meta .num{flex:0 1 auto; min-width:0}
+  .meta .line-total{flex:0 0 auto}
+  .meta .lab{white-space:nowrap}
+  .dot{color:#d8cdb8}
+  .num{
+    width:54px; border:1px solid var(--line); background:#fffdf9; border-radius:8px;
+    padding:3px 4px; font-family:inherit; font-size:12.5px; text-align:center; color:var(--ink);
+  }
+  .num.qty{width:40px}
+  .num:focus{outline:2px solid var(--gold-soft); border-color:var(--gold)}
+  .num.wide{width:78px}
+  .line-total{font-weight:800; color:var(--gold); font-size:12.5px; white-space:nowrap}
+  .buy{display:flex; align-items:center; gap:2px; border:1px solid #e8ddc9; border-radius:10px; background:#fff; padding:2px 5px}
+  .buy .lab{font-size:10px; font-weight:700; color:var(--gold); white-space:nowrap}
+  .buy .num{width:58px; font-size:14px; font-weight:800; background:transparent; border:0; padding:3px 1px}
+  .buy .num:focus{outline:0; background:#fffdf6}
+  .buy:focus-within{border-color:var(--gold); box-shadow:0 0 0 2px var(--gold-soft)}
+  .buy.has-buy{background:#eef6f2; border-color:#bcd8cd}
+  .buy.has-buy .num{color:var(--green)}
+  .legend{font-size:11.5px; color:var(--muted); margin:2px 2px 8px; line-height:1.6}
+  .legend b{color:var(--gold); font-weight:700}
+  .del{border:0; background:transparent; color:#c9bfae; font-size:18px; line-height:1; padding:0}
+  .del:hover{color:var(--red)}
+  .ic{border:0; background:transparent; color:#c3b8a5; font-size:14px; padding:2px 5px; line-height:1; border-radius:8px}
+  .ic:active{background:#f3ede2}
+  .addform{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; padding:9px; border:1px dashed #d8cdb8; border-radius:12px; background:#fffdf8; text-align:right}
+  .addform[hidden]{display:none}
+  .addform input{font-family:inherit; font-size:13.5px; border:1px solid var(--line); border-radius:9px; padding:7px 9px; background:#fff; color:var(--ink)}
+  .addform .af-name{flex:1 1 100%}
+  .addform .af-qty{width:66px; text-align:center}
+  .addform .af-est{width:110px; text-align:center}
+  .btn.sm{padding:7px 12px; font-size:13px}
+  .addcat{text-align:center; margin:16px 0 4px}
+  .cat-foot{padding:8px 12px 12px; text-align:right}
+  .add{border:1px dashed #d8cdb8; background:#fffdf8; color:var(--gold); border-radius:10px; padding:7px 12px; font-size:13px; font-weight:700}
+
+  .foot{text-align:center; color:var(--muted); font-size:12px; margin:18px 0 6px; line-height:1.7}
+  .foot b{color:var(--gold)}
+
+  /* ---------- print ---------- */
+  #printArea{display:none}
+  @media print{
+    @page{ size:A4; margin:14mm 12mm 14mm 12mm }
+    body{background:#fff; padding:0; font-size:11px}
+    #app{display:none !important}
+    #printArea{display:block !important}
+    .p-head{text-align:center; margin-bottom:8px}
+    .p-head h1{font-size:20px; margin:0 0 2px}
+    .p-head .p-sub{font-size:10px; color:#666}
+    .p-sums{display:flex; justify-content:space-between; gap:6px; border:1px solid #ddd; border-radius:8px; padding:6px 8px; margin:8px 0 10px; font-size:11px}
+    .p-sums div{text-align:center; flex:1}
+    .p-sums b{display:block; font-size:12px}
+    table{width:100%; border-collapse:collapse; font-size:10.5px}
+    thead th{background:#f4efe4; border:1px solid #d9d1c0; padding:5px 4px; font-size:10.5px}
+    td{border:1px solid #e2dbcc; padding:4px; vertical-align:middle}
+    tr.catrow td{background:#faf6ec; font-weight:800; font-size:11px; padding:5px}
+    td.c{text-align:center; white-space:nowrap}
+    td.n{width:26px; text-align:center; color:#777}
+    .tick{color:#1f5f4f; font-weight:800}
+    .p-foot{margin-top:10px; font-size:9.5px; color:#777; text-align:center}
+    tr{page-break-inside:avoid}
+    thead{display:table-header-group}
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div class="wrap">
+    <header class="top">
+      <div class="kicker">قايمة من الألف للياء</div>
+      <h1>جهاز العروسة</h1>
+      <p class="sub">كل بند بعدده وسعره، وتشيكي جنبه أول ما تشتريه.</p>
+      <div class="orn">✦ ✦ ✦</div>
+    </header>
+
+    <section class="budget-card">
+      <div class="budget-line">
+        <label for="budget">ميزانيتك</label>
+        <input id="budget" class="money-in" type="number" inputmode="numeric" min="0" step="1000" value="300000">
+        <span class="hint">ج.م — غيّريها براحتك، والحساب بيتظبط لوحده</span>
+      </div>
+      <div class="summary">
+        <div class="stat"><b id="s-est">0</b><span>المتوقع</span></div>
+        <div class="stat"><b id="s-spent">0</b><span>دفعتِه</span></div>
+        <div class="stat" id="s-rem-box"><b id="s-rem">0</b><span>المتبقي</span></div>
+        <div class="stat"><b id="s-done">0</b><span>اتشترى</span></div>
+      </div>
+      <div class="bar" id="bar"><i></i></div>
+    </section>
+
+    <div class="tools">
+      <input id="search" class="search" type="search" placeholder="دوّري على بند… (مثال: فوط)">
+      <button class="btn gold" id="btn-print">نزّلي PDF</button>
+      <button class="btn" id="btn-backup">نسخة احتياطية</button>
+      <button class="btn" id="btn-restore">استرجاع</button>
+      <button class="btn" id="btn-reset">تصفير الأسعار</button>
+    </div>
+
+    <p class="legend">في كل بند: <b>العدد × السعر التقديري = الإجمالي</b>، وخانة <b>«شراء»</b> بتكتبي فيها اللي دفعته فعلًا لما تشتريه.</p>
+
+    <div id="cats"></div>
+
+    <div class="addcat"><button class="btn" id="btn-addcat">＋ ضيفي قسم جديد</button></div>
+
+    <p class="foot">
+      الأسعار تقديرية لمصر (ديسمبر ٢٠٢٦) وكل خانة قابلة للتعديل — دوسي على أي سعر واكتبي اللي انتي شايفاه.<br>
+      القايمة بتتحفظ على تليفونك لوحدها، وشغالة من غير نت. <b>«نزّلي PDF»</b> بيفتح الطباعة: اختاري «حفظ كـ PDF».
+    </p>
+  </div>
+</div>
+
+<div id="printArea"></div>
+
+<script>
+(function(){
+  "use strict";
+  var KEY = "jihaz-el-arousa-v1";
+
+  var DEFAULT = {
+    budget: 300000,
+    cats: [
+      { id:"kitchen", name:"المطبخ والأدوات", items:[
+        { n:"طقم حلل ستانلس ٦ قطع", q:1, p:6000 },
+        { n:"طقم حلل جرانيت ٨ قطع", q:1, p:4500 },
+        { n:"حلة ضغط ٦ لتر", q:1, p:3500 },
+        { n:"طاسة تيفال ٢٦ سم", q:1, p:900 },
+        { n:"طاسة تيفال ٢٠ سم", q:1, p:700 },
+        { n:"كسرولة", q:2, p:700 },
+        { n:"صينية فرن", q:2, p:400 },
+        { n:"صينية تقديم", q:2, p:350 },
+        { n:"طقم سكاكين ٦ قطع + حامل", q:1, p:900 },
+        { n:"لوح تقطيع", q:2, p:200 },
+        { n:"مصفاة مكرونة", q:1, p:200 },
+        { n:"مصفاة شاي", q:1, p:150 },
+        { n:"طقم ملاعق خشب", q:1, p:250 },
+        { n:"طقم معالق وشوك ٢٤ قطعة", q:1, p:1200 },
+        { n:"طقم عشاء بورسلين ٢٤ قطعة", q:1, p:3500 },
+        { n:"طقم ضيافة (نيش) ٢٤ قطعة", q:1, p:2800 },
+        { n:"طقم كوبايات مياه ١٢", q:1, p:700 },
+        { n:"طقم كوبايات شاي ١٢", q:1, p:700 },
+        { n:"طقم مجات ٦", q:1, p:600 },
+        { n:"براد شاي", q:1, p:350 },
+        { n:"ترمس", q:1, p:500 },
+        { n:"طقم صواني ٣ مقاسات", q:1, p:900 },
+        { n:"علب حفظ (بلاستيك/زجاج) ١٢", q:1, p:700 },
+        { n:"كنكة قهوة", q:1, p:200 },
+        { n:"مبرشة + هراسة", q:1, p:250 },
+        { n:"شوبك", q:1, p:100 },
+        { n:"طقم أدوات مطبخ سيليكون", q:1, p:500 },
+        { n:"حوض غسيل أطباق", q:1, p:300 },
+        { n:"صفاية حوض", q:1, p:100 },
+        { n:"برطمانات توابل ١٢", q:1, p:400 },
+        { n:"ميزان مطبخ", q:1, p:400 },
+        { n:"سلة قمامة مطبخ", q:1, p:400 },
+        { n:"طبق تقديم فاكهة", q:1, p:300 },
+        { n:"شواية", q:1, p:700 },
+        { n:"طقم أكواب عصير ٦", q:1, p:400 },
+        { n:"مناديل مطبخ (باكو)", q:2, p:150 }
+      ]},
+      { id:"bedroom", name:"غرفة النوم والمفروشات", items:[
+        { n:"طقم ملاية قطن (٢)", q:4, p:1500 },
+        { n:"لحاف شتوي", q:2, p:2000 },
+        { n:"لحاف صيفي خفيف", q:2, p:900 },
+        { n:"كيس مخدة", q:8, p:250 },
+        { n:"كوفرتة / مفرش سرير", q:2, p:1200 },
+        { n:"سجادة", q:1, p:2000 },
+        { n:"ستائر (طقم)", q:2, p:2500 },
+        { n:"وسائد إضافية", q:2, p:400 },
+        { n:"شنطة تخزين بطاطين", q:1, p:400 },
+        { n:"علاقات هدوم", q:40, p:10 },
+        { n:"مفرش تسريحة", q:1, p:400 },
+        { n:"مرآة تسريحة", q:1, p:1500 }
+      ]},
+      { id:"bath", name:"الحمام", items:[
+        { n:"طقم فوط ٦ قطع", q:2, p:1500 },
+        { n:"فوط يد", q:6, p:250 },
+        { n:"فوط وجه صغيرة", q:6, p:100 },
+        { n:"روب حمام", q:2, p:600 },
+        { n:"سجادة حمام", q:2, p:300 },
+        { n:"ستارة حمام", q:1, p:350 },
+        { n:"طقم أكسسوارات حمام", q:1, p:600 },
+        { n:"سلة مهملات", q:1, p:200 },
+        { n:"علاقة فوط", q:1, p:250 },
+        { n:"سليبر حمام", q:2, p:150 },
+        { n:"كوبايات حمام", q:2, p:80 }
+      ]},
+      { id:"clothes", name:"الملابس والأحذية", items:[
+        { n:"بيجامة قطنية صيفي", q:6, p:500 },
+        { n:"بيجامة شتوي", q:3, p:800 },
+        { n:"ملابس داخلية", q:12, p:150 },
+        { n:"حمالات صدر", q:6, p:300 },
+        { n:"جوارب", q:12, p:60 },
+        { n:"بلوزة / تيشيرت", q:6, p:400 },
+        { n:"بنطلون / جينز", q:3, p:800 },
+        { n:"فستان استقبال / بيت", q:4, p:700 },
+        { n:"طقم خروج", q:3, p:1800 },
+        { n:"عباية / جلباب بيت", q:2, p:600 },
+        { n:"ترنج رياضي", q:2, p:700 },
+        { n:"أوشحة / إيشارب", q:3, p:400 },
+        { n:"حزام", q:2, p:400 },
+        { n:"شنطة يد", q:2, p:1200 },
+        { n:"شنطة كاجوال", q:1, p:600 },
+        { n:"شنطة سفر", q:1, p:2500 },
+        { n:"جزم كعب", q:2, p:1200 },
+        { n:"صنادل", q:2, p:700 },
+        { n:"كوتشي", q:1, p:900 },
+        { n:"شوز بيت", q:2, p:200 },
+        { n:"بوت", q:1, p:1500 }
+      ]},
+      { id:"acc", name:"الإكسسوارات", items:[
+        { n:"شبكة / دهب (حسب الاتفاق)", q:1, p:0 },
+        { n:"ساعة يد", q:1, p:1500 },
+        { n:"طقم إكسسوار (حلق/عقد/إسورة)", q:4, p:400 },
+        { n:"نظارة شمس", q:1, p:700 },
+        { n:"طقم توك ودبابيس شعر", q:1, p:200 },
+        { n:"محفظة", q:1, p:400 },
+        { n:"مظلة", q:1, p:250 }
+      ]},
+      { id:"clean", name:"التنظيف والمنظفات", items:[
+        { n:"مسحوق غسيل ٥ كيلو", q:2, p:500 },
+        { n:"سائل غسيل أطباق", q:3, p:100 },
+        { n:"كلور", q:3, p:60 },
+        { n:"مطهر (ديتول)", q:2, p:200 },
+        { n:"صابون سائل يدين", q:4, p:120 },
+        { n:"معطر أرضيات", q:4, p:100 },
+        { n:"منظف زجاج", q:2, p:80 },
+        { n:"منظف حمام", q:2, p:80 },
+        { n:"ممسحة أرضية", q:2, p:200 },
+        { n:"مساحة زجاج", q:1, p:120 },
+        { n:"دلو", q:2, p:150 },
+        { n:"مقشة / مكنسة يد", q:1, p:200 },
+        { n:"فرشاة تواليت", q:2, p:80 },
+        { n:"أكياس قمامة (باكو)", q:2, p:100 },
+        { n:"إسفنج وليف", q:6, p:30 },
+        { n:"قفازات تنظيف", q:2, p:60 },
+        { n:"معطر جو", q:4, p:120 },
+        { n:"مبيد حشرات", q:2, p:150 },
+        { n:"خرق / فوط تنظيف", q:10, p:40 },
+        { n:"سلة غسيل", q:2, p:400 },
+        { n:"مشابك غسيل", q:1, p:60 }
+      ]},
+      { id:"electric", name:"الكهربائيات", items:[
+        { n:"تلاجة", q:1, p:40000 },
+        { n:"بوتاجاز", q:1, p:18000 },
+        { n:"غسالة أوتوماتيك", q:1, p:22000 },
+        { n:"ميكروويف", q:1, p:7000 },
+        { n:"خلاط / محضر طعام", q:1, p:2500 },
+        { n:"كيتل كهربائي", q:1, p:900 },
+        { n:"مكواة", q:1, p:1500 },
+        { n:"مكنسة كهربائية", q:1, p:5500 },
+        { n:"تلفزيون", q:1, p:15000 },
+        { n:"مروحة", q:1, p:3000 },
+        { n:"سخان مياه", q:1, p:5000 },
+        { n:"شفاط مطبخ", q:1, p:3000 },
+        { n:"مفرمة لحمة", q:1, p:1800 },
+        { n:"توستر", q:1, p:1200 },
+        { n:"سيشوار", q:1, p:1200 }
+      ]},
+      { id:"ramadan", name:"مستلزمات رمضان والضيافة", items:[
+        { n:"طقم صينية رمضان", q:1, p:800 },
+        { n:"طقم كاسات رمضان ٦", q:1, p:500 },
+        { n:"طقم تقديم ياميش", q:1, p:600 },
+        { n:"فوانيس ديكور", q:2, p:300 },
+        { n:"طقم فناجين قهوة ١٢", q:1, p:900 },
+        { n:"صينية تقديم", q:2, p:400 },
+        { n:"علب تقديم حلوى", q:3, p:200 },
+        { n:"طقم سفرة للضيوف ١٢", q:1, p:3000 },
+        { n:"مفارش سفرة", q:2, p:250 },
+        { n:"شمعدانات / ديكور", q:1, p:400 }
+      ]},
+      { id:"personal", name:"أغراض شخصية", items:[
+        { n:"مشط وفرشاة شعر", q:2, p:100 },
+        { n:"طقم عناية بالبشرة", q:1, p:1200 },
+        { n:"مكياج أساسي", q:1, p:1500 },
+        { n:"برفان", q:3, p:1500 },
+        { n:"مزيل عرق", q:3, p:120 },
+        { n:"شامبو وبلسم", q:4, p:250 },
+        { n:"صابون استحمام", q:4, p:80 },
+        { n:"فرشاة ومعجون أسنان", q:4, p:80 },
+        { n:"مناديل ورقية (كرتونة)", q:1, p:400 },
+        { n:"فوط صحية (باكو)", q:3, p:120 },
+        { n:"شنطة إسعافات أولية", q:1, p:500 },
+        { n:"شنطة خياطة", q:1, p:300 },
+        { n:"مصحف", q:1, p:400 },
+        { n:"سجادة صلاة", q:1, p:500 },
+        { n:"شنطة مكياج", q:1, p:300 }
+      ]}
+    ]
+  };
+
+  var state = null;
+  var uid = 0;
+
+  function clone(o){ return JSON.parse(JSON.stringify(o)); }
+
+  function hydrate(){
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(KEY) || "null"); } catch(e){ saved = null; }
+    if (saved && saved.cats && saved.cats.length){
+      state = saved;
+      if (typeof state.budget !== "number") state.budget = 300000;
+    } else {
+      state = clone(DEFAULT);
+      state.cats.forEach(function(c){
+        c.items.forEach(function(it){ it.id = "i" + (++uid); it.a = null; it.done = false; });
+      });
+    }
+    state.cats.forEach(function(c){
+      c.items.forEach(function(it){
+        if (!it.id) it.id = "i" + (++uid);
+        if (it.a === undefined) it.a = null;
+        if (!it.done) it.done = false;
+        if (typeof it.q !== "number") it.q = 1;
+        if (typeof it.p !== "number") it.p = 0;
+      });
+    });
+  }
+
+  function save(){
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){}
+  }
+
+  function fmt(n){
+    if (!n) return "0";
+    return Number(n).toLocaleString("en-US");
+  }
+  function money(n){ return n ? fmt(Math.round(n)) : "—"; }
+
+  function totals(){
+    var est = 0, spent = 0, planned = 0, done = 0, count = 0;
+    state.cats.forEach(function(c){
+      c.items.forEach(function(it){
+        var line = (it.q || 0) * (it.p || 0);
+        est += line; count++;
+        if (it.a > 0){ spent += it.a; planned += it.a; }
+        else { planned += line; }
+        if (it.done) done++;
+      });
+    });
+    return { est:est, spent:spent, planned:planned, remaining: state.budget - planned, done:done, count:count };
+  }
+
+  var el = {};
+  function $(id){ return document.getElementById(id); }
+
+  function catSum(c){
+    var s = 0;
+    c.items.forEach(function(it){ s += (it.q||0) * (it.p||0); });
+    return s;
+  }
+
+  function rowHTML(it){
+    var line = (it.q||0) * (it.p||0);
+    return '<div class="row' + (it.done ? ' done' : '') + '" data-id="' + it.id + '">' +
+      '<button class="chk" aria-pressed="' + (it.done ? 'true' : 'false') + '" aria-label="اتشترى">✓</button>' +
+      '<div class="info">' +
+        '<input class="name" value="' + esc(it.n) + '" aria-label="اسم البند">' +
+        '<div class="meta">' +
+          '<input class="num qty" type="number" min="0" step="1" value="' + (it.q||0) + '" aria-label="العدد">' +
+          '<span class="dot">×</span>' +
+          '<input class="num est" type="number" min="0" step="50" value="' + (it.p||0) + '" aria-label="سعر تقديري للوحدة">' +
+          '<span class="line-total">' + (line ? fmt(line) : "") + '</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="buy' + (it.a > 0 ? ' has-buy' : '') + '"><span class="lab">شراء</span><input class="num act" type="number" min="0" step="50" placeholder="—" value="' + (it.a > 0 ? it.a : "") + '" aria-label="سعر الشراء"></div>' +
+      '<button class="del" aria-label="حذف">×</button>' +
+    '</div>';
+  }
+
+  function esc(s){
+    return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+
+  function render(){
+    var host = $("cats");
+    host.innerHTML = state.cats.map(function(c){
+      return '<section class="cat" data-cat="' + c.id + '">' +
+        '<div class="cat-head">' +
+          '<span class="chev">▼</span>' +
+          '<h2>' + esc(c.name) + '</h2>' +
+          '<span class="sum">' + c.items.length + ' بند · ' + fmt(catSum(c)) + ' ج.م</span>' +
+          '<button class="ic" data-edit="' + c.id + '" aria-label="تغيير اسم القسم">✎</button>' +
+          '<button class="ic" data-delcat="' + c.id + '" aria-label="مسح القسم">🗑</button>' +
+        '</div>' +
+        '<div class="rows">' + c.items.map(rowHTML).join("") + '</div>' +
+        '<div class="cat-foot">' +
+          '<button class="add" data-add="' + c.id + '">＋ زوّدي بند</button>' +
+          '<form class="addform" data-form="' + c.id + '" hidden>' +
+            '<input class="af-name" placeholder="اسم البند الجديد" aria-label="اسم البند">' +
+            '<input class="af-qty" type="number" min="1" step="1" value="1" aria-label="العدد">' +
+            '<input class="af-est" type="number" min="0" step="50" placeholder="سعر تقديري" aria-label="سعر تقديري">' +
+            '<button type="submit" class="btn gold sm">ضيفي</button>' +
+            '<button type="button" class="btn sm cancel">إلغاء</button>' +
+          '</form>' +
+        '</div>' +
+      '</section>';
+    }).join("");
+    renderTotals();
+    buildPrint();
+    applySearch();
+  }
+
+  function renderTotals(){
+    var t = totals();
+    $("s-est").textContent = fmt(t.est);
+    $("s-spent").textContent = fmt(t.spent);
+    $("s-rem").textContent = fmt(t.remaining);
+    $("s-done").textContent = t.done + "/" + t.count;
+    var box = $("s-rem-box");
+    box.className = "stat " + (t.remaining < 0 ? "bad" : "ok");
+    var pct = state.budget > 0 ? Math.min(100, (t.planned / state.budget) * 100) : 0;
+    var bar = $("bar");
+    bar.className = "bar" + (t.remaining < 0 ? " over" : "");
+    bar.firstElementChild.style.width = pct + "%";
+    // refresh each category subtotal
+    state.cats.forEach(function(c){
+      var sec = document.querySelector('.cat[data-cat="' + c.id + '"] .sum');
+      if (sec) sec.textContent = c.items.length + " بند · " + fmt(catSum(c)) + " ج.م";
+    });
+  }
+
+  function findItem(id){
+    for (var i=0;i<state.cats.length;i++){
+      var items = state.cats[i].items;
+      for (var j=0;j<items.length;j++) if (items[j].id === id) return { item: items[j], cat: state.cats[i], index: j };
+    }
+    return null;
+  }
+
+  function applySearch(){
+    var q = ($("search").value || "").trim();
+    var found = 0;
+    document.querySelectorAll(".cat").forEach(function(sec){
+      var any = false;
+      sec.querySelectorAll(".row").forEach(function(r){
+        var f = findItem(r.getAttribute("data-id"));
+        var hit = !q || (f && f.item.n.indexOf(q) !== -1);
+        r.classList.toggle("hide", !hit);
+        if (hit) { any = true; found++; }
+      });
+      sec.style.display = (q && !any) ? "none" : "";
+    });
+  }
+
+  function buildPrint(){
+    var t = totals();
+    var rows = "";
+    var serial = 0;
+    state.cats.forEach(function(c){
+      rows += '<tr class="catrow"><td colspan="7">' + esc(c.name) + ' — ' + c.items.length + ' بند · ' + fmt(catSum(c)) + ' ج.م</td></tr>';
+      c.items.forEach(function(it){
+        serial++;
+        var line = (it.q||0) * (it.p||0);
+        rows += '<tr>' +
+          '<td class="n">' + serial + '</td>' +
+          '<td>' + esc(it.n) + '</td>' +
+          '<td class="c">' + (it.q||0) + '</td>' +
+          '<td class="c">' + (it.p ? fmt(it.p) : "—") + '</td>' +
+          '<td class="c">' + (line ? fmt(line) : "—") + '</td>' +
+          '<td class="c">' + (it.a > 0 ? fmt(it.a) : "") + '</td>' +
+          '<td class="c tick">' + (it.done ? "✓" : "") + '</td>' +
+        '</tr>';
+      });
+    });
+    $("printArea").innerHTML =
+      '<div class="p-head"><h1>جهاز العروسة — قايمة من الألف للياء</h1>' +
+      '<div class="p-sub">' + t.count + ' بند · أسعار تقديرية لمصر (ديسمبر ٢٠٢٦) — اكتبي أسعارك الحقيقية على الورق أو في التطبيق</div></div>' +
+      '<div class="p-sums">' +
+        '<div><b>' + fmt(state.budget) + '</b>الميزانية</div>' +
+        '<div><b>' + fmt(t.est) + '</b>المتوقع كله</div>' +
+        '<div><b>' + fmt(t.spent) + '</b>اللي اتدفع</div>' +
+        '<div><b>' + fmt(t.remaining) + '</b>المتبقي</div>' +
+      '</div>' +
+      '<table><thead><tr>' +
+        '<th>م</th><th>البند</th><th>العدد</th><th>سعر تقديري</th><th>الإجمالي التقديري</th><th>سعر الشراء</th><th>تم</th>' +
+      '</tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<div class="p-foot">اتعملت بـ Roma Tech — القايمة كلها قابلة للتعديل على الموقع</div>';
+  }
+
+  /* ---------- events ---------- */
+  document.addEventListener("click", function(e){
+    var t = e.target;
+
+    if (t.classList.contains("chk")){
+      var row = t.closest(".row");
+      var f = findItem(row.getAttribute("data-id"));
+      if (f){ f.item.done = !f.item.done; t.setAttribute("aria-pressed", f.item.done ? "true" : "false"); row.classList.toggle("done", f.item.done); save(); renderTotals(); buildPrint(); }
+      return;
+    }
+
+    if (t.classList.contains("del")){
+      var r2 = t.closest(".row");
+      var f2 = findItem(r2.getAttribute("data-id"));
+      if (f2 && confirm('تحذفي «' + f2.item.n + '» من القايمة؟')){
+        f2.cat.items.splice(f2.index, 1);
+        save(); render();
+      }
+      return;
+    }
+
+    if (t.classList.contains("add")){
+      var foot = t.closest(".cat-foot");
+      var form = foot ? foot.querySelector(".addform") : null;
+      if (!form) return;
+      form.hidden = !form.hidden;
+      if (!form.hidden){ var nf = form.querySelector(".af-name"); if (nf) nf.focus(); }
+      return;
+    }
+
+    if (t.classList.contains("cancel")){
+      var f0 = t.closest(".addform");
+      if (f0){ f0.hidden = true; f0.reset(); }
+      return;
+    }
+
+    if (t.hasAttribute("data-edit")){
+      var ce = state.cats.filter(function(c){ return c.id === t.getAttribute("data-edit"); })[0];
+      if (!ce) return;
+      var nn = prompt("اسم القسم:", ce.name);
+      if (nn && nn.trim()){ ce.name = nn.trim(); save(); render(); }
+      return;
+    }
+
+    if (t.hasAttribute("data-delcat")){
+      var cd = state.cats.filter(function(c){ return c.id === t.getAttribute("data-delcat"); })[0];
+      if (!cd) return;
+      if (confirm("هتمسحي قسم «" + cd.name + "» وكل بنوده (" + cd.items.length + " بند)؟")){
+        state.cats = state.cats.filter(function(c){ return c.id !== cd.id; });
+        save(); render();
+      }
+      return;
+    }
+
+    if (t.id === "btn-addcat"){
+      var nm = prompt("اسم القسم الجديد:", "");
+      if (nm && nm.trim()){
+        state.cats.push({ id:"c" + (++uid), name:nm.trim(), items:[] });
+        save(); render();
+        var last = document.querySelector("#cats .cat:last-child");
+        if (last) last.scrollIntoView({ block:"center" });
+      }
+      return;
+    }
+
+    if (t.classList.contains("cat-head") || t.parentElement && t.parentElement.classList.contains("cat-head")){
+      var sec = t.closest(".cat");
+      if (sec) sec.classList.toggle("closed");
+      return;
+    }
+  });
+
+  document.addEventListener("submit", function(e){
+    var form = e.target.closest ? e.target.closest(".addform") : null;
+    if (!form) return;
+    e.preventDefault();
+    var cid = form.getAttribute("data-form");
+    var cat = state.cats.filter(function(c){ return c.id === cid; })[0];
+    if (!cat) return;
+    var nameEl = form.querySelector(".af-name");
+    var name = (nameEl.value || "").trim();
+    if (!name){ nameEl.focus(); return; }
+    var q = parseFloat(form.querySelector(".af-qty").value); if (isNaN(q) || q < 1) q = 1;
+    var p = parseFloat(form.querySelector(".af-est").value); if (isNaN(p) || p < 0) p = 0;
+    var it = { id:"i" + (++uid), n:name, q:q, p:p, a:null, done:false };
+    cat.items.push(it);
+    save(); render();
+    var row = document.querySelector('.row[data-id="' + it.id + '"]');
+    if (row) row.scrollIntoView({ block:"center" });
+    return;
+  });
+
+  document.addEventListener("input", function(e){
+    var t = e.target;
+    var row = t.closest ? t.closest(".row") : null;
+
+    if (t.id === "search"){ applySearch(); return; }
+
+    if (t.id === "budget"){
+      var v = parseFloat(t.value);
+      state.budget = isNaN(v) ? 0 : v;
+      save(); renderTotals(); buildPrint();
+      return;
+    }
+
+    if (!row) return;
+    var f = findItem(row.getAttribute("data-id"));
+    if (!f) return;
+
+    if (t.classList.contains("name")){ f.item.n = t.value; save(); buildPrint(); return; }
+    if (t.classList.contains("qty")){
+      var q = parseFloat(t.value); f.item.q = isNaN(q) ? 0 : q;
+      row.querySelector(".line-total").textContent = (f.item.q * f.item.p) ? fmt(f.item.q * f.item.p) : "";
+      save(); renderTotals(); buildPrint(); return;
+    }
+    if (t.classList.contains("est")){
+      var p = parseFloat(t.value); f.item.p = isNaN(p) ? 0 : p;
+      row.querySelector(".line-total").textContent = (f.item.q * f.item.p) ? fmt(f.item.q * f.item.p) : "";
+      save(); renderTotals(); buildPrint(); return;
+    }
+    if (t.classList.contains("act")){
+      var a = parseFloat(t.value);
+      f.item.a = isNaN(a) ? null : a;
+      var bw = t.closest(".buy"); if (bw) bw.classList.toggle("has-buy", f.item.a > 0);
+      save(); renderTotals(); buildPrint(); return;
+    }
+  });
+
+  /* ---------- toolbar ---------- */
+  function bind(){
+    $("budget").addEventListener("input", function(){ /* handled by delegation */ });
+
+    $("btn-print").addEventListener("click", function(){
+      buildPrint();
+      window.print();
+    });
+
+    $("btn-backup").addEventListener("click", function(){
+      var blob = new Blob([JSON.stringify(state, null, 2)], { type:"application/json" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "jihaz-el-arousa-backup.json";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+    });
+
+    $("btn-restore").addEventListener("click", function(){
+      var inp = document.createElement("input");
+      inp.type = "file"; inp.accept = "application/json,.json";
+      inp.onchange = function(){
+        var file = inp.files && inp.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function(){
+          try {
+            var data = JSON.parse(reader.result);
+            if (!data || !data.cats || !data.cats.length) throw new Error("bad file");
+            state = data;
+            if (typeof state.budget !== "number") state.budget = 300000;
+            state.cats.forEach(function(c){ c.items.forEach(function(it){
+              if (!it.id) it.id = "i" + (++uid);
+              if (it.a === undefined) it.a = null;
+              if (typeof it.q !== "number") it.q = 1;
+              if (typeof it.p !== "number") it.p = 0;
+            });});
+            save();
+            $("budget").value = state.budget;
+            render();
+          } catch(err){ alert("الملف مش مفهوم. اختاري نسخة احتياطية اتعملت من نفس الصفحة."); }
+        };
+        reader.readAsText(file);
+      };
+      inp.click();
+    });
+
+    $("btn-reset").addEventListener("click", function(){
+      if (!confirm("هتمسح كل أسعار الشراء والتشييك، وترجع القايمة زي الأول. الميزانية هتفضل زي ما هي. نكمّل؟")) return;
+      var b = state.budget;
+      state = clone(DEFAULT);
+      state.budget = b;
+      state.cats.forEach(function(c){ c.items.forEach(function(it){ it.id = "i" + (++uid); it.a = null; it.done = false; }); });
+      save(); render();
+    });
+
+    window.addEventListener("afterprint", function(){ /* nothing: print area stays built */ });
+  }
+
+  /* ---------- boot ---------- */
+  hydrate();
+  if (/[?&]print=1/.test(location.search)){
+    document.body.classList.add("printmode");
+    buildPrint();
+    var st = document.createElement("style");
+    st.textContent = "#app{display:none} #printArea{display:block}";
+    document.head.appendChild(st);
+    return;
+  }
+  $("budget").value = state.budget;
+  render();
+  bind();
+})();
+</script>
+</body>
+</html>

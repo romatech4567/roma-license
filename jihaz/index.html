@@ -76,17 +76,17 @@
   .cat.closed .chev{transform:rotate(-90deg)}
   .cat.closed .rows, .cat.closed .cat-foot{display:none}
 
-  .row{display:grid; grid-template-columns:25px 1fr 18px; gap:6px; align-items:center; padding:9px 11px; border-bottom:1px solid #f3ede2}
+  .row{display:grid; grid-template-columns:36px 1fr 16px; gap:7px; align-items:center; padding:9px 11px; border-bottom:1px solid #f3ede2}
   .row:last-child{border-bottom:0}
   .row.hide{display:none}
   .chk{
-    width:26px; height:26px; border-radius:9px; border:1.8px solid #d8cdb8; background:#fff;
-    color:transparent; font-size:15px; line-height:1; display:flex; align-items:center; justify-content:center; padding:0;
+    width:34px; height:25px; border-radius:8px; border:1.6px solid #d8cdb8; background:#fff;
+    color:#cdc2ae; font-size:14px; line-height:1; display:flex; align-items:center; justify-content:center; padding:0;
   }
   .chk[aria-pressed="true"]{background:var(--green); border-color:var(--green); color:#fff}
   .info{min-width:0}
   .name{
-    width:100%; border:0; background:transparent; font-family:inherit; font-size:15px; font-weight:700; color:var(--ink);
+    text-align:start; width:100%; border:0; background:transparent; font-family:inherit; font-size:15px; font-weight:700; color:var(--ink);
     padding:2px 0; border-bottom:1px dashed transparent;
   }
   .name:focus{outline:0; border-bottom-color:var(--gold); background:#fffdf6}
@@ -98,7 +98,7 @@
   .meta .lab{white-space:nowrap}
   .dot{color:#d8cdb8}
   .num{
-    width:54px; border:1px solid var(--line); background:#fffdf9; border-radius:8px;
+    width:58px; border:1px solid var(--line); background:#fffdf9; border-radius:8px;
     padding:3px 4px; font-family:inherit; font-size:12.5px; text-align:center; color:var(--ink);
   }
   .num.qty{width:40px}
@@ -132,6 +132,36 @@
   .foot{text-align:center; color:var(--muted); font-size:12px; margin:18px 0 6px; line-height:1.7}
   .foot b{color:var(--gold)}
 
+  /* ---------- statuses / filters ---------- */
+  .stbtns{display:flex; flex-direction:column; gap:5px; align-items:center; align-self:start; margin-top:1px}
+  .have{
+    width:34px; height:25px; border-radius:8px; border:1.6px solid #d8cdb8; background:#fff;
+    color:#b0a48f; font-size:9.5px; font-weight:800; line-height:1; padding:0;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .have[aria-pressed="true"]{background:var(--gold); border-color:var(--gold); color:#fff}
+  .row.st-have{background:#fffaf0}
+  .row.done{background:#f4faf7}
+  .havebox{display:flex; flex-wrap:wrap; gap:5px; align-items:center; margin-top:5px}
+  .havebox .hb{display:flex; align-items:center; gap:3px; border:1px solid #eee1c8; border-radius:9px; background:#fff; padding:2px 6px}
+  .havebox .hb span{font-size:10px; font-weight:700; color:var(--gold); white-space:nowrap}
+  .havebox .num{width:56px; font-size:13px; font-weight:800; color:var(--ink)}
+  .havebox .num.hav{width:46px; background:#fdf6e8; border-color:#e6d6b4}
+  .needcalc{font-size:10.5px; color:var(--muted); white-space:nowrap}
+  .needcalc b{color:var(--gold); font-weight:800}
+  .filters{display:flex; gap:6px; overflow-x:auto; padding:2px 0 4px; margin:8px 0 0}
+  .filters::-webkit-scrollbar{display:none}
+  .fchip{
+    flex:0 0 auto; border:1px solid var(--line); background:#fff; color:var(--muted);
+    border-radius:999px; padding:6px 12px; font-size:12.5px; font-weight:700;
+  }
+  .fchip b{font-weight:800; color:var(--ink); margin-inline-start:3px; font-size:11.5px}
+  .fchip[aria-pressed="true"]{background:var(--ink); border-color:var(--ink); color:#fff}
+  .fchip[aria-pressed="true"] b{color:#fff}
+  .counts{font-size:11.5px; color:var(--muted); text-align:center; margin-top:9px; line-height:1.7}
+  .counts b{color:var(--gold); font-weight:800}
+  .stat span{font-size:10px; line-height:1.3}
+
   /* ---------- print ---------- */
   #printArea{display:none}
   body.printmode #app{display:none}
@@ -154,6 +184,8 @@
     td.c{text-align:center; white-space:nowrap}
     td.n{width:26px; text-align:center; color:#777}
     .tick{color:#1f5f4f; font-weight:800}
+    tr.rv td{background:#fffaf0}
+    tr.rv .tick{color:#a8813f}
     .p-foot{margin-top:10px; font-size:9.5px; color:#777; text-align:center}
     tr{page-break-inside:avoid}
     thead{display:table-header-group}
@@ -178,12 +210,13 @@
         <span class="hint">ج.م — غيّريها براحتك، والحساب بيتظبط لوحده</span>
       </div>
       <div class="summary">
-        <div class="stat"><b id="s-est">0</b><span>المتوقع</span></div>
-        <div class="stat"><b id="s-spent">0</b><span>دفعتِه</span></div>
-        <div class="stat" id="s-rem-box"><b id="s-rem">0</b><span>المتبقي</span></div>
-        <div class="stat"><b id="s-done">0</b><span>اتشترى</span></div>
+        <div class="stat"><b id="s-est">0</b><span>المتوقع لو هتشتري كله</span></div>
+        <div class="stat"><b id="s-need">0</b><span>المطلوب منك فعلاً</span></div>
+        <div class="stat"><b id="s-spent">0</b><span>اللي اتدفع</span></div>
+        <div class="stat" id="s-rem-box"><b id="s-rem">0</b><span>المتبقي من الميزانية</span></div>
       </div>
       <div class="bar" id="bar"><i></i></div>
+      <div class="counts" id="s-counts"></div>
     </section>
 
     <div class="tools">
@@ -194,7 +227,15 @@
       <button class="btn" id="btn-reset">تصفير الأسعار</button>
     </div>
 
-    <p class="legend">في كل بند: <b>العدد × السعر التقديري = الإجمالي</b>، وخانة <b>«شراء»</b> بتكتبي فيها اللي دفعته فعلًا لما تشتريه.</p>
+    <div class="filters" id="filters">
+      <button class="fchip" data-f="all" aria-pressed="true">الكل <b id="c-all">0</b></button>
+      <button class="fchip" data-f="need" aria-pressed="false">لسه محتاجاه <b id="c-need">0</b></button>
+      <button class="fchip" data-f="have" aria-pressed="false">عندي <b id="c-have">0</b></button>
+      <button class="fchip" data-f="bought" aria-pressed="false">اشتريته <b id="c-bought">0</b></button>
+    </div>
+
+    <p class="legend">في كل بند: <b>محتاجة × سعر الوحدة = التكلفة</b>، وخانة <b>«شراء»</b> بتكتبي فيها اللي دفعته فعلًا.<br>
+    <b>عندي</b> = زرار بيسجّل إنك عندك العدد كله؛ عدّليه لعدد أقل لو عندك جزء بس، والتكلفة بتتحسب على <b>المطلوب شراؤه</b> بس.</p>
 
     <div id="cats"></div>
 
@@ -431,16 +472,43 @@
 
   function clone(o){ return JSON.parse(JSON.stringify(o)); }
 
+  /* one item, all fields present. Old data (done / a) turns into the new states. */
+  function norm(it){
+    if (typeof it.have !== "number") it.have = (it.st === "have") ? (it.q || 0) : 0;
+    if (it.st === "bought") it.done = true;
+    it.done = !!it.done;
+    if (typeof it.q !== "number") it.q = 1;
+    if (typeof it.p !== "number") it.p = 0;
+    if (it.a === undefined) it.a = null;
+    if (typeof it.cur !== "number") it.cur = 0;
+    if (typeof it.prev !== "number") it.prev = 0;
+    return it;
+  }
+
+  /* ---------- the phone app's storage bridge (same data file as the last version) ---------- */
+  var saveTimer = null;
+  function bridgeGet(){
+    try { if (window.Android && window.Android.loadData){ var d = window.Android.loadData(); if (d) return d; } } catch(e){}
+    return null;
+  }
+  function bridgePut(json){
+    try { if (window.Android && window.Android.saveData) window.Android.saveData(json); } catch(e){}
+  }
+
   function hydrate(){
     var saved = null;
     try { saved = JSON.parse(localStorage.getItem(KEY) || "null"); } catch(e){ saved = null; }
+    if (!saved || !saved.cats || !saved.cats.length){
+      var b = bridgeGet();
+      if (b){ try { saved = JSON.parse(b); } catch(e){} }
+    }
     if (saved && saved.cats && saved.cats.length){
       state = saved;
       if (typeof state.budget !== "number") state.budget = 300000;
     } else {
       state = clone(DEFAULT);
       state.cats.forEach(function(c){
-        c.items.forEach(function(it){ it.id = "i" + (++uid); it.a = null; it.done = false; });
+        c.items.forEach(function(it){ it.id = "i" + (++uid); it.a = null; it.done = false; it.have = 0; });
       });
     }
     state.cats.forEach(function(c){
@@ -450,6 +518,7 @@
         if (!it.done) it.done = false;
         if (typeof it.q !== "number") it.q = 1;
         if (typeof it.p !== "number") it.p = 0;
+        norm(it);
       });
     });
     migrate();
@@ -476,7 +545,12 @@
   }
 
   function save(){
-    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){}
+    var json = JSON.stringify(state);
+    try { localStorage.setItem(KEY, json); } catch(e){}
+    if (window.Android && window.Android.saveData){
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(function(){ bridgePut(json); }, 250);
+    }
   }
 
   function fmt(n){
@@ -485,18 +559,27 @@
   }
   function money(n){ return n ? fmt(Math.round(n)) : "—"; }
 
+  function needQty(it){ return Math.max(0, (it.q || 0) - (it.have || 0)); }
+
+  function costOf(it){
+    var nq = needQty(it);
+    if (it.done || it.a > 0) return (it.a > 0 ? it.a : nq * (it.p || 0));
+    return nq * (it.p || 0);
+  }
+
   function totals(){
-    var est = 0, spent = 0, planned = 0, done = 0, count = 0;
+    var need = 0, spent = 0, count = 0, needCount = 0, have = 0, bought = 0, haveVal = 0;
     state.cats.forEach(function(c){
       c.items.forEach(function(it){
-        var line = (it.q || 0) * (it.p || 0);
-        est += line; count++;
-        if (it.a > 0){ spent += it.a; planned += it.a; }
-        else { planned += line; }
-        if (it.done) done++;
+        var nq = needQty(it), cost = costOf(it);
+        count++;
+        if (it.done || it.a > 0){ bought++; spent += cost; }
+        else if (nq > 0){ need += cost; needCount++; }
+        if ((it.have || 0) > 0){ have++; haveVal += Math.min(it.have, it.q || 0) * (it.p || 0); }
       });
     });
-    return { est:est, spent:spent, planned:planned, remaining: state.budget - planned, done:done, count:count };
+    return { est: need + spent, need: need, spent: spent, remaining: state.budget - (need + spent),
+             count: count, needCount: needCount, have: have, bought: bought, haveVal: haveVal };
   }
 
   var el = {};
@@ -504,24 +587,48 @@
 
   function catSum(c){
     var s = 0;
-    c.items.forEach(function(it){ s += (it.q||0) * (it.p||0); });
+    c.items.forEach(function(it){ s += costOf(it); });
     return s;
   }
 
   function rowHTML(it){
-    var line = (it.q||0) * (it.p||0);
-    return '<div class="row' + (it.done ? ' done' : '') + '" data-id="' + it.id + '">' +
-      '<button class="chk" aria-pressed="' + (it.done ? 'true' : 'false') + '" aria-label="اتشترى">✓</button>' +
+    var full = (it.q||0) * (it.p||0);
+    var nq = needQty(it);
+    var cost = costOf(it);
+    var hasHave = (it.have||0) > 0;
+    var cls = it.done ? " done" : (hasHave ? " st-have" : "");
+    var shown = hasHave ? cost : full;
+
+    var hb = "";
+    if (hasHave){
+      hb = '<div class="havebox">' +
+        '<label class="hb"><span>عندي</span>' +
+          '<input class="num hav" type="number" min="0" step="1" value="' + it.have + '" aria-label="عدد اللي عندي"></label>' +
+        '<span class="needcalc">' + (nq > 0
+            ? 'المطلوب شراؤه <b>' + nq + '</b> × ' + fmt(it.p) + ' = <b>' + fmt(nq * (it.p||0)) + '</b>'
+            : '<b>مكتمل</b> · مش محتاجة تشتريه') + '</span>' +
+        '<label class="hb"><span>سعره دلوقتي</span>' +
+          '<input class="num cur" type="number" min="0" step="50" placeholder="—" value="' + (it.cur > 0 ? it.cur : "") + '" aria-label="سعره دلوقتي"></label>' +
+        '<label class="hb"><span>شارياه قبل كده بـ</span>' +
+          '<input class="num prev" type="number" min="0" step="50" placeholder="—" value="' + (it.prev > 0 ? it.prev : "") + '" aria-label="شارياه بكم قبل كده"></label>' +
+      '</div>';
+    }
+
+    return '<div class="row' + cls + '" data-id="' + it.id + '">' +
+      '<div class="stbtns">' +
+        '<button class="chk" aria-pressed="' + (it.done ? 'true' : 'false') + '" aria-label="اشتريته">✓</button>' +
+        '<button class="have" aria-pressed="' + (hasHave ? 'true' : 'false') + '" aria-label="عندي">عندي</button>' +
+      '</div>' +
       '<div class="info">' +
         '<input class="name" value="' + esc(it.n) + '" aria-label="اسم البند">' +
         '<div class="meta">' +
-          '<input class="num qty" type="number" min="0" step="1" value="' + (it.q||0) + '" aria-label="العدد">' +
+          '<input class="num qty" type="number" min="0" step="1" value="' + (it.q||0) + '" aria-label="العدد المطلوب">' +
           '<span class="dot">×</span>' +
           '<input class="num est" type="number" min="0" step="50" value="' + (it.p||0) + '" aria-label="سعر تقديري للوحدة">' +
-          '<span class="line-total">' + (line ? fmt(line) : "") + '</span>' +
+          '<span class="line-total">' + (shown ? fmt(shown) : (hasHave ? "0" : "")) + '</span>' +
           '<span class="sp"></span>' +
           '<div class="buy' + (it.a > 0 ? ' has-buy' : '') + '"><span class="lab">شراء</span><input class="num act" type="number" min="0" step="50" placeholder="—" value="' + (it.a > 0 ? it.a : "") + '" aria-label="سعر الشراء"></div>' +
-        '</div>' +
+        '</div>' + hb +
       '</div>' +
       '<button class="del" aria-label="حذف">×</button>' +
     '</div>';
@@ -557,18 +664,25 @@
     }).join("");
     renderTotals();
     buildPrint();
-    applySearch();
+    applyFilter();
   }
 
   function renderTotals(){
     var t = totals();
     $("s-est").textContent = fmt(t.est);
+    $("s-need").textContent = fmt(t.need);
     $("s-spent").textContent = fmt(t.spent);
     $("s-rem").textContent = fmt(t.remaining);
-    $("s-done").textContent = t.done + "/" + t.count;
+    $("s-counts").innerHTML = "مطلوب <b>" + t.needCount + "</b> بند" +
+      (t.have ? " · عندي <b>" + t.have + "</b> بقيمة " + fmt(t.haveVal) : "") +
+      " · اشتريت <b>" + t.bought + "</b> من " + t.count;
+    $("c-all").textContent = t.count;
+    $("c-need").textContent = t.needCount;
+    $("c-have").textContent = t.have;
+    $("c-bought").textContent = t.bought;
     var box = $("s-rem-box");
     box.className = "stat " + (t.remaining < 0 ? "bad" : "ok");
-    var pct = state.budget > 0 ? Math.min(100, (t.planned / state.budget) * 100) : 0;
+    var pct = state.budget > 0 ? Math.min(100, ((t.need + t.spent) / state.budget) * 100) : 0;
     var bar = $("bar");
     bar.className = "bar" + (t.remaining < 0 ? " over" : "");
     bar.firstElementChild.style.width = pct + "%";
@@ -587,19 +701,58 @@
     return null;
   }
 
-  function applySearch(){
+  var FILTER = "all";
+
+  function applyFilter(){
     var q = ($("search").value || "").trim();
-    var found = 0;
+    var active = q || FILTER !== "all";
     document.querySelectorAll(".cat").forEach(function(sec){
       var any = false;
       sec.querySelectorAll(".row").forEach(function(r){
         var f = findItem(r.getAttribute("data-id"));
-        var hit = !q || (f && f.item.n.indexOf(q) !== -1);
+        var hit = false;
+        if (f){
+          var it = f.item, nq = needQty(it);
+          var pass = FILTER === "all" ||
+            (FILTER === "need"   && !it.done && nq > 0) ||
+            (FILTER === "have"   && (it.have || 0) > 0) ||
+            (FILTER === "bought" && it.done);
+          hit = pass && (!q || it.n.indexOf(q) !== -1);
+        }
         r.classList.toggle("hide", !hit);
-        if (hit) { any = true; found++; }
+        if (hit) any = true;
       });
-      sec.style.display = (q && !any) ? "none" : "";
+      sec.style.display = (active && !any) ? "none" : "";
+      if (any && active) sec.classList.remove("closed");
     });
+  }
+
+  function paintRow(it){
+    var r = document.querySelector('.row[data-id="' + it.id + '"]');
+    if (!r) return;
+    var tmp = document.createElement("div");
+    tmp.innerHTML = rowHTML(it);
+    r.parentNode.replaceChild(tmp.firstChild, r);
+  }
+
+  function afterChange(it){
+    norm(it);
+    save();
+    if (it) paintRow(it);
+    renderTotals();
+    buildPrint();
+    applyFilter();
+  }
+
+  function toggleDone(it){
+    it.done = !it.done;
+    afterChange(it);
+  }
+
+  function toggleHave(it){
+    if ((it.have || 0) > 0) it.have = 0;
+    else it.have = (it.q || 0);
+    afterChange(it);
   }
 
   function buildPrint(){
@@ -607,18 +760,20 @@
     var rows = "";
     var serial = 0;
     state.cats.forEach(function(c){
-      rows += '<tr class="catrow"><td colspan="7">' + esc(c.name) + ' — ' + c.items.length + ' بند · ' + fmt(catSum(c)) + ' ج.م</td></tr>';
+      rows += '<tr class="catrow"><td colspan="9">' + esc(c.name) + ' — ' + c.items.length + ' بند · ' + fmt(catSum(c)) + ' ج.م</td></tr>';
       c.items.forEach(function(it){
         serial++;
-        var line = (it.q||0) * (it.p||0);
-        rows += '<tr>' +
+        var nq = needQty(it), cost = costOf(it), hv = (it.have || 0);
+        rows += '<tr' + (hv > 0 ? ' class="rv"' : '') + '>' +
           '<td class="n">' + serial + '</td>' +
           '<td>' + esc(it.n) + '</td>' +
           '<td class="c">' + (it.q||0) + '</td>' +
+          '<td class="c">' + (hv > 0 ? hv : "") + '</td>' +
+          '<td class="c">' + (nq > 0 ? nq : (hv > 0 ? "0" : (it.q||0))) + '</td>' +
           '<td class="c">' + (it.p ? fmt(it.p) : "—") + '</td>' +
-          '<td class="c">' + (line ? fmt(line) : "—") + '</td>' +
+          '<td class="c">' + (cost ? fmt(cost) : (hv > 0 ? "0" : "—")) + '</td>' +
           '<td class="c">' + (it.a > 0 ? fmt(it.a) : "") + '</td>' +
-          '<td class="c tick">' + (it.done ? "✓" : "") + '</td>' +
+          '<td class="c tick">' + (it.done ? "✓" : (hv > 0 ? "عندي" : "")) + '</td>' +
         '</tr>';
       });
     });
@@ -627,12 +782,13 @@
       '<div class="p-sub">' + t.count + ' بند · أسعار تقديرية لمصر (ديسمبر ٢٠٢٦) — اكتبي أسعارك الحقيقية على الورق أو في التطبيق</div></div>' +
       '<div class="p-sums">' +
         '<div><b>' + fmt(state.budget) + '</b>الميزانية</div>' +
-        '<div><b>' + fmt(t.est) + '</b>المتوقع كله</div>' +
+        '<div><b>' + fmt(t.est) + '</b>المتوقع لو هتشتري كله</div>' +
+        '<div><b>' + fmt(t.need) + '</b>المطلوب منك فعلاً</div>' +
         '<div><b>' + fmt(t.spent) + '</b>اللي اتدفع</div>' +
         '<div><b>' + fmt(t.remaining) + '</b>المتبقي</div>' +
       '</div>' +
       '<table><thead><tr>' +
-        '<th>م</th><th>البند</th><th>العدد</th><th>سعر تقديري</th><th>الإجمالي التقديري</th><th>سعر الشراء</th><th>تم</th>' +
+        '<th>م</th><th>البند</th><th>محتاجة</th><th>عندي</th><th>مطلوب شراؤه</th><th>سعر الوحدة</th><th>التكلفة</th><th>اتدفع</th><th>الحالة</th>' +
       '</tr></thead><tbody>' + rows + '</tbody></table>' +
       '<div class="p-foot">اتعملت بـ Roma Tech — القايمة كلها قابلة للتعديل على الموقع</div>';
   }
@@ -644,7 +800,23 @@
     if (t.classList.contains("chk")){
       var row = t.closest(".row");
       var f = findItem(row.getAttribute("data-id"));
-      if (f){ f.item.done = !f.item.done; t.setAttribute("aria-pressed", f.item.done ? "true" : "false"); row.classList.toggle("done", f.item.done); save(); renderTotals(); buildPrint(); }
+      if (f) toggleDone(f.item);
+      return;
+    }
+
+    if (t.classList.contains("have")){
+      var rowH = t.closest(".row");
+      var fh = findItem(rowH.getAttribute("data-id"));
+      if (fh) toggleHave(fh.item);
+      return;
+    }
+
+    if (t.classList.contains("fchip")){
+      FILTER = t.getAttribute("data-f");
+      document.querySelectorAll(".fchip").forEach(function(c){
+        c.setAttribute("aria-pressed", c === t ? "true" : "false");
+      });
+      applyFilter();
       return;
     }
 
@@ -721,7 +893,7 @@
     if (!name){ nameEl.focus(); return; }
     var q = parseFloat(form.querySelector(".af-qty").value); if (isNaN(q) || q < 1) q = 1;
     var p = parseFloat(form.querySelector(".af-est").value); if (isNaN(p) || p < 0) p = 0;
-    var it = { id:"i" + (++uid), n:name, q:q, p:p, a:null, done:false };
+    var it = norm({ id:"i" + (++uid), n:name, q:q, p:p, a:null, done:false, have:0 });
     cat.items.push(it);
     save(); render();
     var row = document.querySelector('.row[data-id="' + it.id + '"]');
@@ -733,7 +905,7 @@
     var t = e.target;
     var row = t.closest ? t.closest(".row") : null;
 
-    if (t.id === "search"){ applySearch(); return; }
+    if (t.id === "search"){ applyFilter(); return; }
 
     if (t.id === "budget"){
       var v = parseFloat(t.value);
@@ -757,6 +929,23 @@
       row.querySelector(".line-total").textContent = (f.item.q * f.item.p) ? fmt(f.item.q * f.item.p) : "";
       save(); renderTotals(); buildPrint(); return;
     }
+    if (t.classList.contains("hav")){
+      var hv = parseFloat(t.value);
+      hv = isNaN(hv) ? 0 : Math.max(0, Math.min(hv, f.item.q || 0));
+      f.item.have = hv;
+      save();
+      paintRow(f.item);
+      renderTotals(); buildPrint(); applyFilter();
+      return;
+    }
+    if (t.classList.contains("cur")){
+      var cv = parseFloat(t.value); f.item.cur = isNaN(cv) ? 0 : cv;
+      save(); return;
+    }
+    if (t.classList.contains("prev")){
+      var pv = parseFloat(t.value); f.item.prev = isNaN(pv) ? 0 : pv;
+      save(); return;
+    }
     if (t.classList.contains("act")){
       var a = parseFloat(t.value);
       f.item.a = isNaN(a) ? null : a;
@@ -770,6 +959,9 @@
     $("budget").addEventListener("input", function(){ /* handled by delegation */ });
 
     $("btn-print").addEventListener("click", function(){
+      if (window.Android && window.Android.exportPdf){
+        try { window.Android.exportPdf(); return; } catch(e){}
+      }
       if (window.JihazBridge && window.JihazBridge.printPdf){
         try { window.JihazBridge.printPdf(); return; } catch(e){}
       }
@@ -778,6 +970,9 @@
     });
 
     $("btn-backup").addEventListener("click", function(){
+      if (window.Android && window.Android.saveBackup){
+        try { window.Android.saveBackup(JSON.stringify(state)); return; } catch(e){}
+      }
       var blob = new Blob([JSON.stringify(state, null, 2)], { type:"application/json" });
       var a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
@@ -804,6 +999,7 @@
               if (it.a === undefined) it.a = null;
               if (typeof it.q !== "number") it.q = 1;
               if (typeof it.p !== "number") it.p = 0;
+              norm(it);
             });});
             migrate();
             save();
@@ -821,7 +1017,7 @@
       var b = state.budget;
       state = clone(DEFAULT);
       state.budget = b;
-      state.cats.forEach(function(c){ c.items.forEach(function(it){ it.id = "i" + (++uid); it.a = null; it.done = false; }); });
+      state.cats.forEach(function(c){ c.items.forEach(function(it){ it.id = "i" + (++uid); it.a = null; it.done = false; it.have = 0; it.cur = 0; it.prev = 0; }); });
       save(); render();
     });
 

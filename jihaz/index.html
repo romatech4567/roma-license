@@ -134,6 +134,8 @@
 
   /* ---------- print ---------- */
   #printArea{display:none}
+  body.printmode #app{display:none}
+  body.printmode #printArea{display:block}
   @media print{
     @page{ size:A4; margin:14mm 12mm 14mm 12mm }
     body{background:#fff; padding:0; font-size:11px}
@@ -768,6 +770,9 @@
     $("budget").addEventListener("input", function(){ /* handled by delegation */ });
 
     $("btn-print").addEventListener("click", function(){
+      if (window.JihazBridge && window.JihazBridge.printPdf){
+        try { window.JihazBridge.printPdf(); return; } catch(e){}
+      }
       buildPrint();
       window.print();
     });
@@ -822,6 +827,11 @@
 
     window.addEventListener("afterprint", function(){ /* nothing: print area stays built */ });
   }
+
+  window.JihazApp = {
+    printReady: function(){ buildPrint(); document.body.classList.add("printmode"); return true; },
+    printDone: function(){ document.body.classList.remove("printmode"); }
+  };
 
   /* ---------- boot ---------- */
   hydrate();

@@ -164,6 +164,23 @@
   .counts b{color:var(--gold); font-weight:800}
   .stat span{font-size:10px; line-height:1.3}
 
+  .row.miss{background:#fff6f4}
+  .missmark{
+    display:inline-block; font-size:10px; font-weight:800; color:#fff; background:var(--red);
+    border-radius:999px; padding:2px 8px; margin-top:5px;
+  }
+  .notcounted{display:inline-block; font-size:10px; color:var(--muted); margin-top:5px}
+  .missline{
+    margin-top:9px; border:1px solid #f0cfc9; background:#fff6f4; color:var(--red);
+    border-radius:12px; padding:8px 10px; font-size:11.5px; line-height:1.6; text-align:center;
+  }
+  .missline b{font-weight:800}
+  .missline .mn{color:var(--muted); font-size:11px}
+  .missline[hidden]{display:none}
+  .p-miss{margin:0 0 8px; border:1px solid #e8c9c3; background:#fff6f4; color:#a5322a; border-radius:6px; padding:5px 7px; font-size:10px}
+  .p-miss b{font-weight:800}
+  td .pm{color:#a5322a; font-weight:800; font-size:9.5px}
+
   /* ---------- print ---------- */
   #printArea{display:none}
   body.printmode #app{display:none}
@@ -220,6 +237,7 @@
       </div>
       <div class="bar" id="bar"><i></i></div>
       <div class="counts" id="s-counts"></div>
+      <div class="missline" id="s-missing" hidden></div>
     </section>
 
     <div class="tools">
@@ -237,7 +255,9 @@
       <button class="fchip" data-f="bought" aria-pressed="false">اشتريته <b id="c-bought">0</b></button>
     </div>
 
-    <p class="legend">في كل بند: <b>محتاجة × سعر الوحدة = التكلفة</b>، وخانة <b>«شراء»</b> بتكتبي فيها اللي دفعته فعلًا.<br>
+    <p class="legend">في كل بند: <b>محتاجة × سعر الوحدة = التكلفة</b>، وخانة <b>«دفعت»</b> بتكتبي فيها المبلغ اللي دفعته فعلًا في البند (السعر النهائي).<br>
+    <b>اللي اتدفع</b> = مجموع اللي دفعته في البنود المتشيكة ✓ بس. أي بند مش متشيك مبيتحسبش، لا في المدفوع ولا في المتبقي.<br>
+    البند المتشيك من غير مبلغ بيتعلّم <b>«سعر الشراء ناقص»</b> وبيعدّ في سطر لوحده.<br>
     <b>عندي</b> = زرار بيسجّل إنك عندك العدد كله؛ عدّليه لعدد أقل لو عندك جزء بس، والتكلفة بتتحسب على <b>المطلوب شراؤه</b> بس.</p>
 
     <div id="cats"></div>
@@ -564,26 +584,62 @@
 
   function needQty(it){ return Math.max(0, (it.q || 0) - (it.have || 0)); }
 
+  /* متشيك وله مبلغ شراء: ده اللي اتدفع فعلًا */
+  function isPaid(it){ return it.done && (it.a || 0) > 0; }
+  /* متشيك ولسه محتاج شراء ومن غير مبلغ: سعر الشراء ناقص */
+  function isMissingPrice(it){ return it.done && !((it.a || 0) > 0) && needQty(it) > 0; }
+
+  /* قيمة سطر البند: المدفوع فعلًا لو متشيك وله مبلغ، وإلا تكلفة اللي لسه محتاج شراء */
   function costOf(it){
-    var nq = needQty(it);
-    if (it.done || it.a > 0) return (it.a > 0 ? it.a : nq * (it.p || 0));
-    return nq * (it.p || 0);
+    if (isPaid(it)) return it.a;
+    if (it.done) return 0;
+    return needQty(it) * (it.p || 0);
+  }
+
+  function lineTotalText(it){
+    if (isMissingPrice(it)) return "—";
+    var c = costOf(it);
+    return c ? fmt(c) : "";
+  }
+
+  /* تحديث علامات السطر من غير ما نعيد رسم الخانة اللي بتتكتب فيها */
+  function refreshFlags(it, row){
+    var info = row.querySelector(".info");
+    if (!info) return;
+    var m = info.querySelector(".missmark");
+    var nc = info.querySelector(".notcounted");
+    var wantM = isMissingPrice(it), wantNC = (!it.done && (it.a || 0) > 0);
+    if (wantM && !m){ var d = document.createElement("div"); d.className = "missmark"; d.textContent = "سعر الشراء ناقص"; info.appendChild(d); }
+    if (!wantM && m) m.remove();
+    if (wantNC && !nc){ var d2 = document.createElement("div"); d2.className = "notcounted"; d2.textContent = "مش متشيك — مش محسوب في اللي اتدفع"; info.appendChild(d2); }
+    if (!wantNC && nc) nc.remove();
+    var lt = row.querySelector(".line-total");
+    if (lt) lt.textContent = lineTotalText(it);
+    row.classList.toggle("miss", wantM);
   }
 
   function totals(){
-    var need = 0, spent = 0, count = 0, needCount = 0, have = 0, bought = 0, haveVal = 0, allValue = 0;
+    var need = 0, paid = 0, count = 0, needCount = 0, have = 0, bought = 0, haveVal = 0, allValue = 0;
+    var missing = [], missingValue = 0;
     state.cats.forEach(function(c){
       c.items.forEach(function(it){
-        var nq = needQty(it), cost = costOf(it);
+        var nq = needQty(it);
         count++;
         allValue += (it.q || 0) * (it.p || 0);
-        if (it.done || it.a > 0){ bought++; spent += cost; }
-        else if (nq > 0){ need += cost; needCount++; }
+        if (it.done){
+          bought++;
+          if (isPaid(it)) paid += it.a;
+          else if (isMissingPrice(it)){ missing.push(it.n); missingValue += nq * (it.p || 0); }
+        } else if (nq > 0){
+          need += nq * (it.p || 0);
+          needCount++;
+        }
         if ((it.have || 0) > 0){ have++; haveVal += Math.min(it.have, it.q || 0) * (it.p || 0); }
       });
     });
-    return { allValue: allValue, need: need, spent: spent, remaining: state.budget - (need + spent),
-             count: count, needCount: needCount, have: have, bought: bought, haveVal: haveVal };
+    return { allValue: allValue, need: need, paid: paid, spent: paid, remaining: state.budget - (paid + need),
+             count: count, needCount: needCount, have: have, bought: bought, haveVal: haveVal,
+             missing: missing, missingCount: missing.length, missingValue: missingValue };
   }
 
   var el = {};
@@ -600,7 +656,10 @@
     var nq = needQty(it);
     var cost = costOf(it);
     var hasHave = (it.have||0) > 0;
+    var paidIt = isPaid(it);
+    var missIt = isMissingPrice(it);
     var cls = it.done ? " done" : (hasHave ? " st-have" : "");
+    if (missIt) cls += " miss";
     var shown = hasHave ? cost : full;
 
     var hb = "";
@@ -629,10 +688,12 @@
           '<input class="num qty" type="number" min="0" step="1" value="' + (it.q||0) + '" aria-label="العدد المطلوب">' +
           '<span class="dot">×</span>' +
           '<input class="num est" type="number" min="0" step="50" value="' + (it.p||0) + '" aria-label="سعر تقديري للوحدة">' +
-          '<span class="line-total">' + (shown ? fmt(shown) : (hasHave ? "0" : "")) + '</span>' +
+          '<span class="line-total">' + (missIt ? "—" : (shown ? fmt(shown) : (hasHave ? "0" : ""))) + '</span>' +
           '<span class="sp"></span>' +
-          '<div class="buy' + (it.a > 0 ? ' has-buy' : '') + '"><span class="lab">شراء</span><input class="num act" type="number" min="0" step="50" placeholder="—" value="' + (it.a > 0 ? it.a : "") + '" aria-label="سعر الشراء"></div>' +
+          '<div class="buy' + (paidIt ? ' has-buy' : '') + '" title="المبلغ اللي دفعته فعلًا في البند (السعر النهائي)"><span class="lab">دفعت</span><input class="num act" type="number" min="0" step="50" placeholder="—" value="' + (it.a > 0 ? it.a : "") + '" aria-label="المبلغ المدفوع فعلًا في البند"></div>' +
         '</div>' + hb +
+        (missIt ? '<div class="missmark">سعر الشراء ناقص</div>' : '') +
+        (!it.done && it.a > 0 ? '<div class="notcounted">مش متشيك — مش محسوب في اللي اتدفع</div>' : '') +
       '</div>' +
       '<button class="del" aria-label="حذف">×</button>' +
     '</div>';
@@ -685,6 +746,17 @@
     $("c-need").textContent = t.needCount;
     $("c-have").textContent = t.have;
     $("c-bought").textContent = t.bought;
+    var miss = $("s-missing");
+    if (miss){
+      if (t.missingCount > 0){
+        miss.hidden = false;
+        miss.innerHTML = 'سعر الشراء ناقص: <b>' + t.missingCount + '</b> بند متشيك من غير مبلغ — مش محسوبين في اللي اتدفع' +
+          (t.missingValue ? ' (تقديرهم ' + fmt(t.missingValue) + ' ج.م)' : '') +
+          '<br><span class="mn">' + t.missing.map(esc).join(' · ') + '</span>';
+      } else {
+        miss.hidden = true; miss.innerHTML = '';
+      }
+    }
     var box = $("s-rem-box");
     box.className = "stat " + (t.remaining < 0 ? "bad" : "ok");
     var pct = state.budget > 0 ? Math.min(100, ((t.need + t.spent) / state.budget) * 100) : 0;
@@ -768,16 +840,19 @@
       rows += '<tr class="catrow"><td colspan="9">' + esc(c.name) + ' — ' + c.items.length + ' بند · ' + fmt(catSum(c)) + ' ج.م</td></tr>';
       c.items.forEach(function(it){
         serial++;
-        var nq = needQty(it), cost = costOf(it), hv = (it.have || 0);
-        rows += '<tr' + (hv > 0 ? ' class="rv"' : '') + '>' +
+        var nq = needQty(it), hv = (it.have || 0);
+        var paidIt = isPaid(it), missIt = isMissingPrice(it);
+        var costTxt = paidIt ? fmt(it.a) : (it.done ? "—" : (nq > 0 ? fmt(nq * (it.p || 0)) : "—"));
+        var paidTxt = paidIt ? fmt(it.a) : (missIt ? '<span class="pm">ناقص</span>' : "");
+        rows += '<tr' + (hv > 0 ? ' class="rv"' : '') + (missIt ? ' data-miss="1"' : '') + '>' +
           '<td class="n">' + serial + '</td>' +
           '<td>' + esc(it.n) + '</td>' +
           '<td class="c">' + (it.q||0) + '</td>' +
           '<td class="c">' + (hv > 0 ? hv : "") + '</td>' +
           '<td class="c">' + (nq > 0 ? nq : (hv > 0 ? "0" : (it.q||0))) + '</td>' +
           '<td class="c">' + (it.p ? fmt(it.p) : "—") + '</td>' +
-          '<td class="c">' + (cost ? fmt(cost) : (hv > 0 ? "0" : "—")) + '</td>' +
-          '<td class="c">' + (it.a > 0 ? fmt(it.a) : "") + '</td>' +
+          '<td class="c">' + costTxt + '</td>' +
+          '<td class="c">' + paidTxt + '</td>' +
           '<td class="c tick">' + (it.done ? "✓" : (hv > 0 ? "عندي" : "")) + '</td>' +
         '</tr>';
       });
@@ -793,6 +868,7 @@
         '<div><b>' + fmt(t.spent) + '</b>اللي اتدفع</div>' +
         '<div><b>' + fmt(t.remaining) + '</b>المتبقي</div>' +
       '</div>' +
+      (t.missingCount ? '<div class="p-miss"><b>سعر الشراء ناقص:</b> ' + t.missingCount + ' بند متشيك من غير مبلغ (' + t.missing.map(esc).join(' · ') + ') — مش محسوبين في «اللي اتدفع»' + (t.missingValue ? ' · تقديرهم ' + fmt(t.missingValue) + ' ج.م' : '') + '</div>' : '') +
       '<table><thead><tr>' +
         '<th>م</th><th>البند</th><th>محتاجة</th><th>عندي</th><th>مطلوب شراؤه</th><th>سعر الوحدة</th><th>التكلفة</th><th>اتدفع</th><th>الحالة</th>' +
       '</tr></thead><tbody>' + rows + '</tbody></table>' +
@@ -927,12 +1003,12 @@
     if (t.classList.contains("name")){ f.item.n = t.value; save(); buildPrint(); return; }
     if (t.classList.contains("qty")){
       var q = parseFloat(t.value); f.item.q = isNaN(q) ? 0 : q;
-      row.querySelector(".line-total").textContent = (f.item.q * f.item.p) ? fmt(f.item.q * f.item.p) : "";
+      refreshFlags(f.item, row);
       save(); renderTotals(); buildPrint(); return;
     }
     if (t.classList.contains("est")){
       var p = parseFloat(t.value); f.item.p = isNaN(p) ? 0 : p;
-      row.querySelector(".line-total").textContent = (f.item.q * f.item.p) ? fmt(f.item.q * f.item.p) : "";
+      refreshFlags(f.item, row);
       save(); renderTotals(); buildPrint(); return;
     }
     if (t.classList.contains("hav")){
@@ -956,6 +1032,7 @@
       var a = parseFloat(t.value);
       f.item.a = isNaN(a) ? null : a;
       var bw = t.closest(".buy"); if (bw) bw.classList.toggle("has-buy", f.item.a > 0);
+      refreshFlags(f.item, row);
       save(); renderTotals(); buildPrint(); return;
     }
   });

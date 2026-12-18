@@ -181,6 +181,34 @@
   .p-miss b{font-weight:800}
   td .pm{color:#a5322a; font-weight:800; font-size:9.5px}
 
+  /* ---------- in-app dialogs (WebView-safe) ---------- */
+  .dlg-wrap{position:fixed; top:0; right:0; bottom:0; left:0; z-index:9999;
+    background:rgba(42,37,32,.5); display:flex; align-items:flex-end; justify-content:center; padding:0}
+  .dlg-wrap[hidden]{display:none}
+  .dlg{width:100%; max-width:520px; background:#fff; border-radius:20px 20px 0 0;
+    padding:18px 16px 16px; padding-bottom:calc(16px + env(safe-area-inset-bottom, 0px));
+    box-shadow:0 -8px 30px rgba(42,37,32,.18); text-align:right}
+  .dlg-t{font-size:12.5px; letter-spacing:.06em; color:var(--gold); font-weight:700; margin-bottom:6px}
+  .dlg-name{font-size:18px; font-weight:800; color:var(--ink); line-height:1.4; margin-bottom:6px}
+  .dlg-name[hidden]{display:none}
+  .dlg-note{font-size:13px; color:var(--muted); line-height:1.6; margin-bottom:14px}
+  .dlg-note[hidden]{display:none}
+  .dlg-in{width:100%; font-family:inherit; font-size:16px; border:1px solid var(--line);
+    border-radius:12px; padding:10px 12px; margin-bottom:14px; background:#fffdf8; color:var(--ink)}
+  .dlg-in[hidden]{display:none}
+  .dlg-in:focus{outline:0; border-color:var(--gold); box-shadow:0 0 0 3px var(--gold-soft)}
+  .dlg-b{display:flex}
+  .dlg-b button{flex:1 1 0; font-family:inherit; font-size:15px; font-weight:800;
+    border-radius:12px; padding:12px 10px; border:1px solid var(--line); background:#fff; color:var(--ink)}
+  .dlg-b button[hidden]{display:none}
+  .dlg-b button + button{margin-left:10px}
+  .dlg-c{color:#6b6156}
+  .dlg-o{background:var(--gold); border-color:var(--gold); color:#fff}
+  .dlg-o.danger{background:var(--red); border-color:var(--red)}
+  .dlg-b button:active{opacity:.85}
+  @media (min-width:600px){ .dlg-wrap{align-items:center} .dlg{border-radius:20px} }
+  @media print{ .dlg-wrap{display:none !important} }
+
   /* ---------- print ---------- */
   #printArea{display:none}
   body.printmode #app{display:none}
@@ -875,6 +903,82 @@
       '<div class="p-foot">اتعملت بـ Roma Tech — القايمة كلها قابلة للتعديل على الموقع</div>';
   }
 
+  /* ---------- in-app dialogs ----------
+     window.confirm / prompt / alert مش بتظهر جوه WebView الأبلكيشن، فبنستخدم نافذة من جوه الصفحة. */
+  var DLG = null;
+  function dlgEls(){
+    if (DLG) return DLG;
+    var wrap = document.createElement("div");
+    wrap.className = "dlg-wrap";
+    wrap.hidden = true;
+    wrap.innerHTML =
+      '<div class="dlg" role="dialog" aria-modal="true">' +
+        '<div class="dlg-t" data-r="t"></div>' +
+        '<div class="dlg-name" data-r="name"></div>' +
+        '<div class="dlg-note" data-r="note"></div>' +
+        '<input class="dlg-in" data-r="inp" type="text" autocomplete="off" hidden>' +
+        '<div class="dlg-b">' +
+          '<button type="button" class="dlg-c" data-r="cancel">إلغاء</button>' +
+          '<button type="button" class="dlg-o" data-r="ok">تمام</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(wrap);
+    DLG = {
+      wrap: wrap,
+      t: wrap.querySelector('[data-r="t"]'),
+      name: wrap.querySelector('[data-r="name"]'),
+      note: wrap.querySelector('[data-r="note"]'),
+      inp: wrap.querySelector('[data-r="inp"]'),
+      cancel: wrap.querySelector('[data-r="cancel"]'),
+      ok: wrap.querySelector('[data-r="ok"]'),
+      cb: null
+    };
+    DLG.cancel.addEventListener("click", function(){ dlgClose(null); });
+    DLG.ok.addEventListener("click", function(){
+      var val = DLG.inp.hidden ? true : DLG.inp.value;
+      if (!DLG.inp.hidden && !String(val).trim()){ try { DLG.inp.focus(); } catch(e){} return; }
+      dlgClose(val);
+    });
+    wrap.addEventListener("click", function(e){ if (e.target === wrap) dlgClose(null); });
+    document.addEventListener("keydown", function(e){
+      if (DLG && !DLG.wrap.hidden && (e.key === "Escape" || e.keyCode === 27)){
+        e.preventDefault(); dlgClose(null);
+      }
+    });
+    return DLG;
+  }
+  function dlgClose(result){
+    var d = dlgEls();
+    d.wrap.hidden = true;
+    var cb = d.cb; d.cb = null;
+    if (cb) cb(result);
+  }
+  function dlgOpen(o, cb){
+    var d = dlgEls();
+    d.t.textContent = o.title || "";
+    d.name.textContent = o.name || "";
+    d.name.hidden = !o.name;
+    d.note.textContent = o.note || "";
+    d.note.hidden = !o.note;
+    d.inp.hidden = !o.input;
+    d.inp.value = o.input ? (o.value || "") : "";
+    d.ok.textContent = o.ok || "تمام";
+    d.ok.className = "dlg-o" + (o.danger ? " danger" : "");
+    d.cancel.hidden = !!o.single;
+    d.cb = cb || null;
+    d.wrap.hidden = false;
+    if (o.input) setTimeout(function(){ try { d.inp.focus(); d.inp.select(); } catch(e){} }, 40);
+  }
+  function uiConfirm(o, cb){
+    dlgOpen(o, function(r){ if (r === true && cb) cb(); });
+  }
+  function uiPrompt(o, cb){
+    dlgOpen(o, function(r){ if (typeof r === "string" && r.trim() && cb) cb(r.trim()); });
+  }
+  function uiNotice(msg){
+    dlgOpen({ title: "ملاحظة", note: msg, ok: "تمام", single: true }, function(){});
+  }
+
   /* ---------- events ---------- */
   document.addEventListener("click", function(e){
     var t = e.target;
@@ -905,10 +1009,19 @@
     if (t.classList.contains("del")){
       var r2 = t.closest(".row");
       var f2 = findItem(r2.getAttribute("data-id"));
-      if (f2 && confirm('تحذفي «' + f2.item.n + '» من القايمة؟')){
-        f2.cat.items.splice(f2.index, 1);
+      if (!f2) return;
+      var delId = f2.item.id;
+      uiConfirm({
+        title: "مسح البند",
+        name: "«" + f2.item.n + "»",
+        note: "هيتشال من قسم «" + f2.cat.name + "» نهائيًا.",
+        ok: "امسح", danger: true
+      }, function(){
+        var f3 = findItem(delId);
+        if (!f3) return;
+        f3.cat.items.splice(f3.index, 1);
         save(); render();
-      }
+      });
       return;
     }
 
@@ -930,29 +1043,35 @@
     if (t.hasAttribute("data-edit")){
       var ce = state.cats.filter(function(c){ return c.id === t.getAttribute("data-edit"); })[0];
       if (!ce) return;
-      var nn = prompt("اسم القسم:", ce.name);
-      if (nn && nn.trim()){ ce.name = nn.trim(); save(); render(); }
+      uiPrompt({ title: "اسم القسم", input: true, value: ce.name, ok: "حفظ" }, function(nn){
+        ce.name = nn; save(); render();
+      });
       return;
     }
 
     if (t.hasAttribute("data-delcat")){
       var cd = state.cats.filter(function(c){ return c.id === t.getAttribute("data-delcat"); })[0];
       if (!cd) return;
-      if (confirm("هتمسحي قسم «" + cd.name + "» وكل بنوده (" + cd.items.length + " بند)؟")){
-        state.cats = state.cats.filter(function(c){ return c.id !== cd.id; });
+      var delCatId = cd.id;
+      uiConfirm({
+        title: "مسح القسم",
+        name: "«" + cd.name + "»",
+        note: "هيتشال القسم وكل بنوده (" + cd.items.length + " بند) نهائيًا.",
+        ok: "امسح", danger: true
+      }, function(){
+        state.cats = state.cats.filter(function(c){ return c.id !== delCatId; });
         save(); render();
-      }
+      });
       return;
     }
 
     if (t.id === "btn-addcat"){
-      var nm = prompt("اسم القسم الجديد:", "");
-      if (nm && nm.trim()){
-        state.cats.push({ id:"c" + (++uid), name:nm.trim(), items:[] });
+      uiPrompt({ title: "قسم جديد", input: true, value: "", ok: "أضيف" }, function(nm){
+        state.cats.push({ id:"c" + (++uid), name:nm, items:[] });
         save(); render();
         var last = document.querySelector("#cats .cat:last-child");
         if (last) last.scrollIntoView({ block:"center" });
-      }
+      });
       return;
     }
 
@@ -1088,7 +1207,7 @@
             save();
             $("budget").value = state.budget;
             render();
-          } catch(err){ alert("الملف مش مفهوم. اختاري نسخة احتياطية اتعملت من نفس الصفحة."); }
+          } catch(err){ uiNotice("الملف مش مفهوم. اختاري نسخة احتياطية اتعملت من نفس الصفحة."); }
         };
         reader.readAsText(file);
       };
@@ -1096,12 +1215,17 @@
     });
 
     $("btn-reset").addEventListener("click", function(){
-      if (!confirm("هتمسح كل أسعار الشراء والتشييك، وترجع القايمة زي الأول. الميزانية هتفضل زي ما هي. نكمّل؟")) return;
-      var b = state.budget;
-      state = clone(DEFAULT);
-      state.budget = b;
-      state.cats.forEach(function(c){ c.items.forEach(function(it){ it.id = "i" + (++uid); it.a = null; it.done = false; it.have = 0; it.cur = 0; it.prev = 0; }); });
-      save(); render();
+      uiConfirm({
+        title: "مسح كل أسعار الشراء والتشييك",
+        note: "القايمة هترجع زي الأول: التشييك وخانات «دفعت» هتتفضى، والبنود نفسها هتفضل. الميزانية هتفضل زي ما هي.",
+        ok: "امسح", danger: true
+      }, function(){
+        var b = state.budget;
+        state = clone(DEFAULT);
+        state.budget = b;
+        state.cats.forEach(function(c){ c.items.forEach(function(it){ it.id = "i" + (++uid); it.a = null; it.done = false; it.have = 0; it.cur = 0; it.prev = 0; }); });
+        save(); render();
+      });
     });
 
     window.addEventListener("afterprint", function(){ /* nothing: print area stays built */ });

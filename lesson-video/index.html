@@ -1,0 +1,1758 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6D4AE6">
+<title>مولّد فيديو الدرس</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --accent:#6D4AE6; --accent2:#2CB5E8; --ink:#161226; --muted:#6c6683;
+  --line:#e7e4f3; --bg:#f5f4fb; --card:#fff; --ok:#0f9d63; --warn:#c2410c;
+  --r:16px; --shadow:0 6px 24px rgba(28,18,60,.08);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:'Cairo',system-ui,-apple-system,'Segoe UI',sans-serif;
+  background:var(--bg); color:var(--ink); font-size:15px; line-height:1.6;
+  padding-bottom:120px;
+}
+.bar{
+  position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:10px;
+  padding:12px 16px calc(12px + env(safe-area-inset-top)) 16px;
+  background:linear-gradient(135deg,var(--accent),#8a5cf0 60%,var(--accent2));
+  color:#fff; box-shadow:0 2px 14px rgba(40,20,90,.18);
+}
+.bar .brand{font-weight:900; font-size:17px; letter-spacing:.2px; flex:1; display:flex; align-items:center; gap:8px}
+.bar .brand svg{opacity:.95}
+.bar button{
+  background:rgba(255,255,255,.16); color:#fff; border:1px solid rgba(255,255,255,.32);
+  border-radius:999px; padding:6px 12px; font:inherit; font-size:13px; font-weight:700; cursor:pointer;
+}
+.tabs{
+  position:sticky; top:0; z-index:19; display:flex; gap:6px; padding:10px 12px;
+  background:rgba(245,244,251,.94); backdrop-filter:blur(8px); border-bottom:1px solid var(--line);
+  overflow-x:auto; scrollbar-width:none;
+}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{
+  flex:0 0 auto; border:1px solid var(--line); background:#fff; color:var(--muted);
+  border-radius:999px; padding:8px 16px; font:inherit; font-size:13.5px; font-weight:700; cursor:pointer;
+}
+.tabs button.on{background:var(--accent); border-color:var(--accent); color:#fff}
+main{max-width:760px; margin:0 auto; padding:14px 14px 0}
+.tab{display:none}
+.tab.on{display:block}
+.card{
+  background:var(--card); border:1px solid var(--line); border-radius:var(--r);
+  padding:14px; margin-bottom:12px; box-shadow:var(--shadow);
+}
+.card h2{margin:0 0 4px; font-size:15.5px; font-weight:900}
+.hint{margin:0 0 10px; color:var(--muted); font-size:13px; line-height:1.55}
+label.field{display:block; margin-bottom:12px}
+label.field span{display:block; font-size:13px; font-weight:700; color:var(--muted); margin-bottom:5px}
+input[type=text],input[type=color],select,textarea{
+  width:100%; font:inherit; font-size:15px; color:var(--ink); background:#fbfaff;
+  border:1px solid var(--line); border-radius:12px; padding:11px 12px; outline:none;
+}
+input[type=text]:focus,select:focus,textarea:focus{border-color:var(--accent); background:#fff}
+input[type=color]{padding:4px; height:46px; width:100%}
+textarea{resize:vertical; min-height:82px; line-height:1.7}
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  background:var(--accent); color:#fff; border:none; border-radius:12px;
+  padding:12px 18px; font:inherit; font-size:14.5px; font-weight:800; cursor:pointer;
+  width:100%; box-shadow:0 4px 14px rgba(109,74,230,.28);
+}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:#fff; color:var(--accent); border:1.5px solid var(--accent); box-shadow:none}
+.btn.gray{background:#fff; color:var(--muted); border:1.5px solid var(--line); box-shadow:none}
+.btn.small{width:auto; padding:8px 13px; font-size:13px; border-radius:10px; box-shadow:none}
+.btn:disabled{opacity:.45; box-shadow:none}
+.row{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+.thumbs{display:grid; grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:9px; margin-bottom:10px}
+.thumb{
+  position:relative; border:1px solid var(--line); border-radius:12px; overflow:hidden;
+  background:#fff; aspect-ratio:3/4;
+}
+.thumb img{width:100%; height:100%; object-fit:cover; display:block}
+.thumb .x{
+  position:absolute; top:4px; left:4px; width:26px; height:26px; border-radius:50%;
+  background:rgba(20,14,40,.62); color:#fff; border:none; font-size:15px; line-height:1; cursor:pointer;
+}
+.thumb .n{position:absolute; bottom:0; right:0; left:0; background:rgba(20,14,40,.62); color:#fff; font-size:11px; padding:2px 6px; text-align:center}
+.scene{
+  background:#fff; border:1px solid var(--line); border-radius:var(--r); padding:12px;
+  margin-bottom:10px; box-shadow:var(--shadow);
+}
+.scene.sel{border-color:var(--accent); box-shadow:0 0 0 3px rgba(109,74,230,.13),var(--shadow)}
+.scene .head{display:flex; align-items:center; gap:8px; margin-bottom:8px}
+.scene .kind{
+  font-size:12px; font-weight:800; color:var(--accent); background:rgba(109,74,230,.1);
+  border-radius:999px; padding:3px 10px;
+}
+.scene .dur{font-size:12px; color:var(--muted); margin-inline-start:auto; font-weight:700}
+.scene .tools{display:flex; gap:6px; flex-wrap:wrap; margin-top:8px}
+.chip{
+  border:1px solid var(--line); background:#fbfaff; color:var(--muted); border-radius:999px;
+  padding:6px 11px; font:inherit; font-size:12.5px; font-weight:700; cursor:pointer;
+}
+.chip.on{background:rgba(109,74,230,.1); border-color:var(--accent); color:var(--accent)}
+.chip.danger{color:#b42318}
+#player{
+  display:none; max-width:760px; margin:12px auto 0; padding:0 14px;
+}
+#player.on{display:block}
+.stagebox{
+  position:relative; width:100%; aspect-ratio:16/9; background:#0d0a18;
+  border-radius:14px; overflow:hidden; box-shadow:0 10px 30px rgba(20,10,50,.22);
+}
+.stagebox canvas{width:100%; height:100%; display:block}
+.stagebar{display:flex; gap:8px; align-items:center; margin-top:8px}
+.stagebar .t{font-size:12.5px; color:var(--muted); font-weight:700; margin-inline-start:auto}
+.modal{
+  position:fixed; inset:0; z-index:60; background:rgba(12,8,26,.62);
+  display:none; align-items:center; justify-content:center; padding:14px;
+}
+.modal.on{display:flex}
+.sheet{background:#fff; border-radius:18px; padding:14px; width:100%; max-width:520px; max-height:92vh; overflow:auto}
+.sheet h3{margin:0 0 4px; font-size:15px}
+#focusStage{position:relative; touch-action:none; user-select:none; margin:10px 0; border-radius:12px; overflow:hidden; background:#111}
+#focusStage img{display:block; width:100%; height:auto; pointer-events:none}
+#focusRect{
+  position:absolute; border:2.5px solid var(--accent); background:rgba(109,74,230,.14);
+  border-radius:6px; display:none; pointer-events:none;
+}
+.toast{
+  position:fixed; bottom:18px; right:50%; transform:translateX(50%) translateY(20px);
+  background:#161226; color:#fff; padding:11px 18px; border-radius:999px; font-size:13.5px; font-weight:700;
+  opacity:0; pointer-events:none; transition:.25s; z-index:80; max-width:88vw; text-align:center;
+}
+.toast.on{opacity:1; transform:translateX(50%) translateY(0)}
+.progress{height:8px; background:#ece9f7; border-radius:999px; overflow:hidden; margin:10px 0 6px}
+.progress i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .2s}
+#videoOut{width:100%; border-radius:14px; background:#000; display:none; margin-top:10px}
+.pill{
+  display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:700;
+  border-radius:999px; padding:4px 10px; background:rgba(15,157,99,.1); color:var(--ok);
+}
+.pill.warn{background:rgba(194,65,12,.1); color:var(--warn)}
+.pill.muted{background:#f1eff9; color:var(--muted)}
+.rec-dot{width:9px;height:9px;border-radius:50%;background:#e5484d;display:inline-block;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.tele{
+  margin-top:10px; background:#161226; color:#fff; border-radius:12px; padding:12px 14px;
+  font-size:16px; line-height:1.9; min-height:60px;
+}
+.split{display:grid; gap:10px}
+@media(min-width:620px){ .split.two{grid-template-columns:1fr 1fr} }
+.note{font-size:12.5px; color:var(--muted); line-height:1.7}
+.err{color:#b42318; font-size:13px; font-weight:700}
+footer{max-width:760px; margin:6px auto 0; padding:0 16px; color:var(--muted); font-size:12px; text-align:center}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="brand">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="2" y="5" width="14" height="14" rx="3" fill="#fff" opacity=".92"/><path d="M18 9.5l4-2.5v10l-4-2.5z" fill="#fff"/></svg>
+    مولّد فيديو الدرس
+  </div>
+  <button id="btnDemo">مثال جاهز</button>
+  <button id="btnNew">جديد</button>
+</div>
+
+<div class="tabs" id="tabs">
+  <button data-tab="setup" class="on">١ الدرس</button>
+  <button data-tab="scenes">٢ المشاهد</button>
+  <button data-tab="voice">٣ الصوت</button>
+  <button data-tab="video">٤ الفيديو</button>
+</div>
+
+<div id="player">
+  <div class="stagebox"><canvas id="stage" width="1280" height="720"></canvas></div>
+  <div class="stagebar">
+    <button class="btn small gray" id="btnPrevScene">‹ اللي قبله</button>
+    <button class="btn small ghost" id="btnPlayScene">معاينة المشهد</button>
+    <button class="btn small gray" id="btnNextScene">اللي بعده ›</button>
+    <span class="t" id="playerInfo"></span>
+  </div>
+</div>
+
+<main>
+  <!-- 1. الدرس -->
+  <section class="tab on" id="tab-setup">
+    <div class="card">
+      <h2>بيانات الدرس</h2>
+      <p class="hint">البيانات دي بتظهر في أول الفيديو وفي الشريط اللي فوق.</p>
+      <label class="field"><span>اسم الدرس</span><input type="text" id="fTitle" placeholder="مثال: الأجهزة الملحقة بالحاسب"></label>
+      <div class="split two">
+        <label class="field"><span>الصف / المرحلة</span>
+          <select id="fGrade">
+            <option value="">بدون</option>
+            <option>الصف الرابع</option>
+            <option>الصف الخامس</option>
+            <option>الصف السادس</option>
+            <option>الصف الأول الإعدادي</option>
+            <option>الصف الثاني الإعدادي</option>
+            <option>الصف الثالث الإعدادي</option>
+            <option>الصف الأول الثانوي</option>
+            <option>الصف الثاني الثانوي</option>
+            <option>الصف الثالث الثانوي</option>
+          </select>
+        </label>
+        <label class="field"><span>اسم القناة</span><input type="text" id="fChannel" value="تك زون"></label>
+      </div>
+      <label class="field"><span>لون الفيديو</span><input type="color" id="fAccent" value="#6D4AE6"></label>
+    </div>
+
+    <div class="card">
+      <h2>نص الدرس → كارتون</h2>
+      <p class="hint">الصقي نص الدرس هنا (أو فقرة فقرة)، والأداة تقسّمه مشاهد كارتون: شخصيات بتتكلم وبتتحرك، وكل مشهد بتكتبي أو تسجّلي اللي بيتقال فيه.</p>
+      <textarea id="fText" rows="6" placeholder="الصقي نص الدرس هنا…"></textarea>
+      <button class="btn ghost" id="btnFromText" style="margin-top:10px">حوّل النص لمشاهد كارتون</button>
+    </div>
+
+    <div class="card">
+      <h2>صور صفحات الكتاب</h2>
+      <p class="hint">صوّر الصفحة بالموبايل (أو اختار صورة من المعرض). كل صفحة تتحوّل لمشهد، وتقدري تحدّدي جزء معيّن الكاميرا تركّز عليه.</p>
+      <div class="thumbs" id="pageList"></div>
+      <label class="btn ghost" style="cursor:pointer">
+        + ضيف صفحة
+        <input type="file" id="fPages" accept="image/*" multiple hidden>
+      </label>
+    </div>
+  </section>
+
+  <!-- 2. المشاهد -->
+  <section class="tab" id="tab-scenes">
+    <div class="card">
+      <h2>ترتيب المشاهد</h2>
+      <p class="hint">الأداة تبني غلاف + مشهد لكل صفحة + ملخص. عدّلي الترتيب والنص اللي هتقوليه.</p>
+      <div class="row">
+        <button class="btn small ghost" id="btnAuto">رتّب تلقائي من الصفحات</button>
+        <button class="btn small gray" id="btnAddCover">+ غلاف</button>
+        <button class="btn small gray" id="btnAddSummary">+ ملخص</button>
+      </div>
+    </div>
+    <div id="sceneList"></div>
+  </section>
+
+  <!-- 3. الصوت -->
+  <section class="tab" id="tab-voice">
+    <div class="card">
+      <h2>صوتك على كل مشهد</h2>
+      <p class="hint">سجّلي صوتك مشهد مشهد — لو غلطتي في مشهد سجّليه تاني لوحده. تقدري كمان ترفعي تسجيل جاهز (فويس نوت أو تعليق من بره).</p>
+      <div id="voiceList"></div>
+    </div>
+    <div class="card">
+      <h2>بدون صوت؟</h2>
+      <p class="hint">لو مش هتسجّلي دلوقتي، الفيديو هيتعمل صامت ومدة كل مشهد بتتحسب من طول النص. تقدرى تضيفي الصوت بعدين في أي برنامج مونتاج.</p>
+    </div>
+  </section>
+
+  <!-- 4. الفيديو -->
+  <section class="tab" id="tab-video">
+    <div class="card">
+      <h2>اعمل الفيديو</h2>
+      <p class="hint">التجميع بياخد وقت زي طول الفيديو نفسه (٤ دقايق فيديو = ٤ دقايق تقريبًا). سيب الشاشة مفتوحة والأداة قدامك لحد ما يخلص.</p>
+      <div class="row" style="margin-bottom:10px">
+        <span class="pill muted" id="statScenes">٠ مشهد</span>
+        <span class="pill muted" id="statDur">٠:٠٠</span>
+        <span class="pill" id="statVoice">بدون صوت</span>
+      </div>
+      <div class="progress"><i id="bar"></i></div>
+      <p class="note" id="renderMsg"></p>
+      <button class="btn" id="btnRender">ابدأ التجميع</button>
+      <video id="videoOut" controls playsinline></video>
+      <div class="row" id="outRow" style="margin-top:10px; display:none">
+        <button class="btn small" id="btnDownload">تحميل الفيديو</button>
+        <button class="btn small gray" id="btnCover">تحميل صورة الغلاف</button>
+      </div>
+      <p class="note" id="outNote" style="margin-top:10px"></p>
+    </div>
+    <div class="card">
+      <h2>نص الفيديو</h2>
+      <p class="hint">تحميل كل اللي هتقوليه مكتوب، للمراجعة أو للاستخدام في وصف الفيديو.</p>
+      <button class="btn small gray" id="btnScript">تحميل النص</button>
+    </div>
+  </section>
+</main>
+
+<footer>الأداة بتشتغل على جهازك — صورك وتسجيلاتك مش بتترفع لأي سيرفر.</footer>
+
+<div class="modal" id="focusModal">
+  <div class="sheet">
+    <h3>حدّدي الجزء اللي الكاميرا تركّز عليه</h3>
+    <p class="note">اسحبي بإصبعك على الصفحة وارسمي مستطيل حوالين الجزء المهم. لو سيبتيه فاضي، الكاميرا هتشوف الصفحة كلها.</p>
+    <div id="focusStage"><img id="focusImg" alt=""><div id="focusRect"></div></div>
+    <div class="row">
+      <button class="btn small gray" id="focusReset">الصفحة كلها</button>
+      <button class="btn small" id="focusSave" style="flex:1">تمام</button>
+      <button class="btn small gray" id="focusCancel">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+/* ===== part 1: state, storage, helpers ===== */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+const S = {
+  meta: { title: '', grade: '', channel: 'تك زون', accent: '#6D4AE6', text: '' },
+  pages: [],          // {id,name,dataUrl,w,h}
+  scenes: [],         // see makeScene()
+  sel: 0,
+  tab: 'setup'
+};
+const IMG = new Map();   // pageId -> HTMLImageElement (loaded)
+
+function makeScene(kind, extra) {
+  return Object.assign({
+    id: uid(), kind: kind, pageId: null,
+    focus: { x: 0, y: 0, w: 1, h: 1 }, motion: 'in',
+    cast: ['sif', 'nour'], speaker: 0, bg: 'class', board: true,
+    narration: '', bullets: [], audio: null
+  }, extra || {});
+}
+
+/* ---- toast ---- */
+let toastT = 0;
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('on');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove('on'), 2400);
+}
+
+/* ---- time helpers ---- */
+function fmtTime(sec) {
+  sec = Math.max(0, Math.round(sec || 0));
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return m + ':' + String(s).padStart(2, '0');
+}
+const words = t => (t || '').trim().split(/\s+/).filter(Boolean);
+function estDur(sc) {
+  if (sc.audio && sc.audio.duration) return sc.audio.duration + 0.35;
+  if (sc.kind === 'cover') return Math.max(3.2, words(sc.narration).length / 2.3 + 1.2);
+  if (sc.kind === 'summary') return Math.max(5, words(sc.narration).length / 2.3 + 1.5);
+  return Math.max(4, words(sc.narration).length / 2.3 + 1.4);
+}
+const totalDur = () => S.scenes.reduce((a, s) => a + estDur(s), 0);
+const hasVoice = () => S.scenes.some(s => s.audio && s.audio.duration);
+
+/* ---- storage (IndexedDB) ---- */
+let DB = null;
+function openDB() {
+  return new Promise((res) => {
+    if (!('indexedDB' in window)) return res(null);
+    const rq = indexedDB.open('lesson-video', 1);
+    rq.onupgradeneeded = () => { rq.result.createObjectStore('kv'); };
+    rq.onsuccess = () => { DB = rq.result; res(DB); };
+    rq.onerror = () => res(null);
+  });
+}
+function dbSet(key, val) {
+  return new Promise((res) => {
+    if (!DB) return res(false);
+    try {
+      const tx = DB.transaction('kv', 'readwrite');
+      tx.objectStore('kv').put(val, key);
+      tx.oncomplete = () => res(true);
+      tx.onerror = () => res(false);
+    } catch (e) { res(false); }
+  });
+}
+function dbGet(key) {
+  return new Promise((res) => {
+    if (!DB) return res(null);
+    try {
+      const tx = DB.transaction('kv', 'readonly');
+      const rq = tx.objectStore('kv').get(key);
+      rq.onsuccess = () => res(rq.result || null);
+      rq.onerror = () => res(null);
+    } catch (e) { res(null); }
+  });
+}
+let saveT = 0;
+function save() {
+  clearTimeout(saveT);
+  saveT = setTimeout(() => {
+    dbSet('project', {
+      meta: S.meta, pages: S.pages,
+      scenes: S.scenes.map(s => ({
+        id: s.id, kind: s.kind, pageId: s.pageId, focus: s.focus, motion: s.motion,
+        cast: s.cast, speaker: s.speaker, bg: s.bg, board: s.board,
+        narration: s.narration, bullets: s.bullets,
+        audio: s.audio ? { blob: s.audio.blob, duration: s.audio.duration } : null
+      })),
+      sel: S.sel
+    });
+  }, 400);
+}
+
+/* ---- page images ---- */
+function loadImg(page) {
+  return new Promise((res) => {
+    if (IMG.has(page.id)) return res(IMG.get(page.id));
+    const im = new Image();
+    im.onload = () => { IMG.set(page.id, im); res(im); };
+    im.onerror = () => res(null);
+    im.src = page.dataUrl;
+  });
+}
+async function ensureImages() {
+  for (const p of S.pages) await loadImg(p);
+}
+const pageById = id => S.pages.find(p => p.id === id) || null;
+function imgOf(sc) {
+  const p = pageById(sc.pageId);
+  return p ? IMG.get(p.id) || null : null;
+}
+
+/* ---- image compression on import ---- */
+function fileToPage(file) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        const MAX = 1700;
+        let w = im.naturalWidth, h = im.naturalHeight;
+        const k = Math.min(1, MAX / Math.max(w, h));
+        w = Math.round(w * k); h = Math.round(h * k);
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const cx = c.getContext('2d');
+        cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h);
+        cx.drawImage(im, 0, 0, w, h);
+        const dataUrl = c.toDataURL('image/jpeg', 0.85);
+        res({ id: uid(), name: file.name || 'صفحة', dataUrl, w, h });
+      };
+      im.onerror = () => rej(new Error('الصورة مش مقروءة'));
+      im.src = fr.result;
+    };
+    fr.onerror = () => rej(new Error('مش قادر أقرا الملف'));
+    fr.readAsDataURL(file);
+  });
+}
+
+/* ---- tabs ---- */
+function setTab(name) {
+  S.tab = name;
+  $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+  $$('.tab').forEach(t => t.classList.toggle('on', t.id === 'tab-' + name));
+  $('#player').classList.toggle('on', name !== 'setup');
+  if (name === 'scenes') renderSceneList();
+  if (name === 'voice') renderVoiceList();
+  if (name === 'video') renderVideoTab();
+  stopPreview();
+  drawStatic();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ---- accent ---- */
+function applyAccent() {
+  document.documentElement.style.setProperty('--accent', S.meta.accent || '#6D4AE6');
+  const m = document.querySelector('meta[name=theme-color]');
+  if (m) m.content = S.meta.accent || '#6D4AE6';
+}
+
+/* ---- fonts ---- */
+let fontsReady = false;
+async function loadFonts() {
+  try {
+    await Promise.all([
+      document.fonts.load('900 64px Cairo'),
+      document.fonts.load('700 32px Cairo'),
+      document.fonts.load('600 24px Cairo')
+    ]);
+    await document.fonts.ready;
+  } catch (e) { /* offline: fall back to system font */ }
+  fontsReady = true;
+}
+const F = (w, s) => `${w} ${s}px Cairo, system-ui, "Segoe UI", sans-serif`;
+
+/* ---- color helpers ---- */
+function hexToRgb(h) {
+  h = (h || '#6D4AE6').replace('#', '');
+  if (h.length === 3) h = h.split('').map(c => c + c).join('');
+  const n = parseInt(h, 16);
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+}
+function rgba(hex, a) {
+  const c = hexToRgb(hex);
+  return `rgba(${c.r},${c.g},${c.b},${a})`;
+}
+function shade(hex, amt) {
+  const c = hexToRgb(hex);
+  const f = v => Math.max(0, Math.min(255, Math.round(v + amt)));
+  return `rgb(${f(c.r)},${f(c.g)},${f(c.b)})`;
+}
+function mix(hex, other, t) {
+  const a = hexToRgb(hex), b = hexToRgb(other);
+  const f = (x, y) => Math.round(x + (y - x) * t);
+  return `rgb(${f(a.r, b.r)},${f(a.g, b.g)},${f(a.b, b.b)})`;
+}
+const ACCENT = () => S.meta.accent || '#6D4AE6';
+const ACCENT2 = () => mix(ACCENT(), '#2CB5E8', 0.75);
+/* ===== part 2: the video renderer ===== */
+const W = 1280, H = 720;
+const STAGE = { x: 120, y: 84, w: 1040, h: 508 };
+const bgCache = new Map();
+
+function roundRect(ctx, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function wrapText(ctx, text, maxW) {
+  const ws = words(text), lines = [];
+  let cur = '';
+  for (const w of ws) {
+    const test = cur ? cur + ' ' + w : w;
+    if (ctx.measureText(test).width > maxW && cur) { lines.push(cur); cur = w; }
+    else cur = test;
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+function chunksFor(text, maxChars) {
+  maxChars = maxChars || 44;
+  const ws = words(text);
+  if (!ws.length) return [];
+  const out = [];
+  let cur = '';
+  for (const w of ws) {
+    if ((cur ? cur + ' ' + w : w).length > maxChars && cur) { out.push(cur); cur = w; }
+    else cur = cur ? cur + ' ' + w : w;
+  }
+  if (cur) out.push(cur);
+  if (out.length > 1 && out[out.length - 1].length < 12) out[out.length - 2] += ' ' + out.pop();
+  return out;
+}
+function chunkAt(chunks, t) {
+  if (!chunks.length) return '';
+  const tot = chunks.reduce((a, c) => a + c.length, 0) || 1;
+  const target = Math.min(0.999, Math.max(0, t)) * tot;
+  let acc = 0;
+  for (let i = 0; i < chunks.length; i++) { acc += chunks[i].length; if (target <= acc) return chunks[i]; }
+  return chunks[chunks.length - 1];
+}
+const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* ---------- shared furniture ---------- */
+function topStrip(ctx, sc) {
+  ctx.save();
+  const g = ctx.createLinearGradient(0, 0, 0, 66);
+  g.addColorStop(0, 'rgba(255,255,255,.96)');
+  g.addColorStop(1, 'rgba(255,255,255,.86)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, 66);
+  ctx.fillStyle = rgba(ACCENT(), .9);
+  ctx.fillRect(0, 66, W, 3);
+
+  ctx.textBaseline = 'middle';
+  ctx.direction = 'rtl';
+  ctx.textAlign = 'right';
+  ctx.font = F(900, 26);
+  ctx.fillStyle = '#1b1533';
+  const title = S.meta.title || 'درس جديد';
+  ctx.fillText(title.length > 44 ? title.slice(0, 43) + '…' : title, W - 36, 34);
+
+  ctx.textAlign = 'left';
+  ctx.font = F(700, 22);
+  ctx.fillStyle = rgba(ACCENT(), .95);
+  const ch = S.meta.channel || 'تك زون';
+  ctx.fillText(ch, 36, 34);
+  const cw = ctx.measureText(ch).width;
+  ctx.beginPath();
+  ctx.arc(36 + cw + 16, 34, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+function progressBar(ctx, p) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(20,14,40,.10)';
+  ctx.fillRect(0, H - 6, W, 6);
+  ctx.fillStyle = ACCENT();
+  ctx.fillRect(0, H - 6, W * clamp(p, 0, 1), 6);
+  ctx.restore();
+}
+function subtitle(ctx, text) {
+  if (!text) return;
+  ctx.save();
+  ctx.direction = 'rtl';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = F(700, 34);
+  const maxW = 980;
+  let lines = wrapText(ctx, text, maxW);
+  if (lines.length > 2) lines = [lines[0], lines.slice(1).join(' ')];
+  const lh = 46;
+  const boxW = Math.min(maxW, Math.max(...lines.map(l => ctx.measureText(l).width))) + 56;
+  const boxH = lines.length * lh + 24;
+  const bx = (W - boxW) / 2, by = H - 28 - boxH;
+  ctx.fillStyle = 'rgba(17,12,32,.82)';
+  roundRect(ctx, bx, by, boxW, boxH, 16);
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  lines.forEach((l, i) => ctx.fillText(l, W / 2, by + 14 + lh / 2 + i * lh));
+  ctx.restore();
+}
+
+/* ---------- page scenes ---------- */
+function pageBg(page) {
+  if (!page) return null;
+  if (bgCache.has(page.id)) return bgCache.get(page.id);
+  const c = document.createElement('canvas');
+  c.width = 480; c.height = 270;
+  const cx = c.getContext('2d');
+  const im = IMG.get(page.id);
+  cx.fillStyle = '#f4f2fb'; cx.fillRect(0, 0, 480, 270);
+  if (im) {
+    const k = Math.max(480 / im.naturalWidth, 270 / im.naturalHeight) * 1.15;
+    const w = im.naturalWidth * k, h = im.naturalHeight * k;
+    cx.filter = 'blur(12px) saturate(1.15)';
+    cx.drawImage(im, (480 - w) / 2, (270 - h) / 2, w, h);
+    cx.filter = 'none';
+  }
+  cx.fillStyle = 'rgba(255,255,255,.62)';
+  cx.fillRect(0, 0, 480, 270);
+  bgCache.set(page.id, c);
+  return c;
+}
+function fitContain(iw, ih, box) {
+  const k = Math.min(box.w / iw, box.h / ih);
+  const w = iw * k, h = ih * k;
+  return { x: box.x + (box.w - w) / 2, y: box.y + (box.h - h) / 2, w, h };
+}
+function drawPageScene(ctx, sc, t, progress) {
+  const page = pageById(sc.pageId);
+  const im = imgOf(sc);
+  const bg = pageBg(page);
+  ctx.save();
+  if (bg) ctx.drawImage(bg, 0, 0, W, H);
+  else { ctx.fillStyle = '#f4f2fb'; ctx.fillRect(0, 0, W, H); }
+
+  if (!im) {
+    ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = F(700, 34); ctx.fillStyle = '#9b93b8';
+    ctx.fillText('ضيفي صورة الصفحة من تبويب «الدرس»', W / 2, H / 2);
+    topStrip(ctx, sc); progressBar(ctx, progress);
+    ctx.restore(); return;
+  }
+
+  const r = fitContain(im.naturalWidth, im.naturalHeight, STAGE);
+  // card shadow
+  ctx.save();
+  ctx.shadowColor = 'rgba(28,18,60,.28)'; ctx.shadowBlur = 34; ctx.shadowOffsetY = 14;
+  ctx.fillStyle = '#fff';
+  roundRect(ctx, r.x, r.y, r.w, r.h, 18); ctx.fill();
+  ctx.restore();
+
+  // camera
+  const f = sc.focus || { x: 0, y: 0, w: 1, h: 1 };
+  const zoomFull = Math.max(1 / Math.max(f.w, 0.001), 1 / Math.max(f.h, 0.001));
+  const target = clamp(zoomFull, 1, 2.4);
+  let s = target;
+  if (sc.motion === 'in') s = target * (1.10 - 0.10 * ease(t));
+  else if (sc.motion === 'out') s = target * (1 + 0.10 * ease(t));
+  const cx = (f.x + f.w / 2) * r.w + r.x;
+  const cy = (f.y + f.h / 2) * r.h + r.y;
+
+  ctx.save();
+  roundRect(ctx, r.x, r.y, r.w, r.h, 18); ctx.clip();
+  ctx.translate(cx, cy); ctx.scale(s, s); ctx.translate(-cx, -cy);
+  ctx.filter = 'contrast(1.06) saturate(1.04) brightness(1.03)';
+  ctx.drawImage(im, r.x, r.y, r.w, r.h);
+  ctx.filter = 'none';
+  ctx.restore();
+
+  // spotlight outside the focus
+  const whole = f.w > 0.97 && f.h > 0.97;
+  if (!whole) {
+    const fx = cx - (f.w * r.w * s) / 2, fy = cy - (f.h * r.h * s) / 2;
+    const fw = f.w * r.w * s, fh = f.h * r.h * s;
+    ctx.save();
+    roundRect(ctx, r.x, r.y, r.w, r.h, 18); ctx.clip();
+    ctx.beginPath();
+    ctx.rect(r.x, r.y, r.w, r.h);
+    const rr = 14;
+    ctx.moveTo(fx + rr, fy);
+    ctx.arcTo(fx + fw, fy, fx + fw, fy + fh, rr);
+    ctx.arcTo(fx + fw, fy + fh, fx, fy + fh, rr);
+    ctx.arcTo(fx, fy + fh, fx, fy, rr);
+    ctx.arcTo(fx, fy, fx + fw, fy, rr);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255,255,255,.74)';
+    ctx.fill('evenodd');
+    ctx.strokeStyle = ACCENT();
+    ctx.lineWidth = 5;
+    roundRect(ctx, fx, fy, fw, fh, 12); ctx.stroke();
+    ctx.restore();
+  }
+
+  topStrip(ctx, sc);
+  subtitle(ctx, chunkAt(chunksFor(sc.narration), t));
+  progressBar(ctx, progress);
+  ctx.restore();
+}
+
+/* ---------- cover ---------- */
+function drawCover(ctx, sc, t, progress) {
+  const a = ACCENT(), a2 = ACCENT2();
+  const g = ctx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, shade(a, -18)); g.addColorStop(0.55, a); g.addColorStop(1, mix(a, a2, .9));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+  ctx.save();
+  ctx.globalAlpha = .13;
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(1120, 120, 210, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(150, 640, 260, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  // page preview card (left side)
+  const p0 = S.pages[0] ? IMG.get(S.pages[0].id) : null;
+  if (p0) {
+    const k = Math.min(1, 300 / Math.max(p0.naturalWidth, 1));
+    const pw = p0.naturalWidth * k, ph = p0.naturalHeight * k;
+    const k2 = Math.min(1, 420 / ph);
+    const w2 = pw * k2, h2 = ph * k2;
+    ctx.save();
+    ctx.translate(250, 380 + 16 * Math.sin(t * Math.PI));
+    ctx.rotate(-0.05);
+    ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 18;
+    ctx.fillStyle = '#fff';
+    roundRect(ctx, -w2 / 2 - 10, -h2 / 2 - 10, w2 + 20, h2 + 20, 14); ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.drawImage(p0, -w2 / 2, -h2 / 2, w2, h2);
+    ctx.restore();
+  }
+
+  // text block (right side, RTL)
+  ctx.save();
+  ctx.direction = 'rtl'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+  const rx = W - 90;
+  let y = 300;
+  const ch = S.meta.channel || 'تك زون';
+  ctx.font = F(700, 26); ctx.fillStyle = 'rgba(255,255,255,.85)';
+  ctx.fillText(ch, rx, y - 120);
+  ctx.font = F(900, 64);
+  ctx.fillStyle = '#fff';
+  let lines = wrapText(ctx, S.meta.title || 'عنوان الدرس', 660);
+  if (lines.length > 3) lines = lines.slice(0, 3);
+  lines.forEach((l, i) => ctx.fillText(l, rx, y + i * 82));
+  y += (lines.length - 1) * 82;
+  if (S.meta.grade) {
+    ctx.font = F(700, 30);
+    const tw = ctx.measureText(S.meta.grade).width;
+    ctx.fillStyle = 'rgba(255,255,255,.22)';
+    roundRect(ctx, rx - tw - 30, y + 34, tw + 30, 54, 27); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.fillText(S.meta.grade, rx - 15, y + 72);
+  }
+  ctx.fillStyle = 'rgba(255,255,255,.75)';
+  ctx.fillRect(rx - 180, y + 18, 180, 4);
+  ctx.restore();
+
+  subtitle(ctx, chunkAt(chunksFor(sc.narration), t));
+  progressBar(ctx, progress);
+}
+
+/* ---------- summary ---------- */
+function drawSummary(ctx, sc, t, progress) {
+  const a = ACCENT();
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(1, mix(a, '#ffffff', .9));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  topStrip(ctx, sc);
+
+  ctx.save();
+  ctx.direction = 'rtl'; ctx.textAlign = 'right';
+  ctx.font = F(900, 44); ctx.fillStyle = '#1b1533';
+  ctx.fillText('نلخّص الدرس', W - 90, 190);
+
+  let bullets = (sc.bullets || []).filter(Boolean);
+  if (!bullets.length && sc.narration) bullets = sc.narration.split(/\n|،|\./).map(s => s.trim()).filter(Boolean).slice(0, 6);
+  if (!bullets.length) bullets = ['لسه مفيش نقاط — اكتبيها من تبويب المشاهد'];
+
+  const n = bullets.length;
+  bullets.forEach((b, i) => {
+    const appear = clamp((t - 0.12 - i * (0.5 / Math.max(3, n))) * 5, 0, 1);
+    if (appear <= 0) return;
+    const y = 250 + i * Math.min(78, 340 / Math.max(1, n));
+    ctx.globalAlpha = appear;
+    ctx.fillStyle = '#fff';
+    roundRect(ctx, 90, y, W - 180, Math.min(66, 340 / Math.max(1, n) - 12), 14); ctx.fill();
+    ctx.fillStyle = a;
+    ctx.beginPath(); ctx.arc(W - 130, y + 33, 13, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = F(900, 18); ctx.textAlign = 'center';
+    ctx.fillText('✓', W - 130, y + 40);
+    ctx.textAlign = 'right';
+    ctx.font = F(700, 28); ctx.fillStyle = '#221a3c';
+    let line = b;
+    while (ctx.measureText(line).width > W - 300 && line.length > 8) line = line.slice(0, -2);
+    ctx.fillText(line, W - 170, y + 44);
+    ctx.globalAlpha = 1;
+  });
+  ctx.restore();
+
+  subtitle(ctx, chunkAt(chunksFor(sc.narration), t));
+  progressBar(ctx, progress);
+}
+
+/* ---------- cartoon cast ---------- */
+const CAST = {
+  sif: { name: 'سيف', kind: 'boy', skin: '#f0c49b', hair: '#2a1b13', shirt: '#2f8f7f', pants: '#2b4a63', shoe: '#1d2a36' },
+  nour: { name: 'نور', kind: 'girl', skin: '#f7d5b5', hair: '#3a2119', shirt: '#c2418a', pants: '#5b3fa8', shoe: '#3a2a55' },
+  mishmish: { name: 'مشمش', kind: 'cat', skin: '#f0a24a', hair: '#e08a2e', shirt: '#f0a24a', pants: '#f0a24a', shoe: '#e08a2e' },
+  robo: { name: 'روبو', kind: 'robot', skin: '#cfd6e4', hair: '#8f9cb5', shirt: '#9fb0c9', pants: '#77839b', shoe: '#5b667c' }
+};
+
+function drawCharacter(ctx, key, x, footY, s, o) {
+  const c = CAST[key] || CAST.sif;
+  const t = o.t || 0, talking = !!o.talking;
+  const bob = Math.sin(t * 3.4) * 3;
+  const blink = o.blink ? 1 : 0;
+  const flip = o.flip ? -1 : 1;
+
+  ctx.save();
+  ctx.translate(x, footY + bob);
+  ctx.scale(s * flip, s);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+  const H_HEAD = -258, R_HEAD = 58;
+  const armSwing = talking ? Math.sin(t * 7) * 10 : Math.sin(t * 2) * 4;
+  const wave = o.gesture ? Math.sin(t * 6) * 22 - 32 : 0;
+
+  // back arm
+  ctx.strokeStyle = c.skin; ctx.lineWidth = 20;
+  ctx.beginPath(); ctx.moveTo(46, -190);
+  ctx.quadraticCurveTo(78 + armSwing, -150, 70 + armSwing, -110); ctx.stroke();
+
+  // legs
+  ctx.strokeStyle = c.pants; ctx.lineWidth = 26;
+  ctx.beginPath(); ctx.moveTo(-24, -84); ctx.lineTo(-26, -14); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(24, -84); ctx.lineTo(26, -14); ctx.stroke();
+  // shoes
+  ctx.fillStyle = c.shoe;
+  roundRect(ctx, -44, -16, 40, 18, 9); ctx.fill();
+  roundRect(ctx, 6, -16, 40, 18, 9); ctx.fill();
+
+  // body
+  ctx.fillStyle = c.shirt;
+  roundRect(ctx, -50, -206, 100, 128, 34); ctx.fill();
+  if (c.kind === 'girl') {
+    ctx.fillStyle = mix(c.shirt, '#ffffff', .25);
+    roundRect(ctx, -50, -110, 100, 34, 16); ctx.fill();
+  }
+  if (c.kind === 'robot') {
+    ctx.fillStyle = 'rgba(255,255,255,.65)';
+    roundRect(ctx, -22, -180, 44, 26, 8); ctx.fill();
+    ctx.fillStyle = ACCENT();
+    ctx.beginPath(); ctx.arc(0, -130, 9, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // head
+  ctx.fillStyle = c.skin;
+  ctx.beginPath(); ctx.arc(0, H_HEAD, R_HEAD, 0, Math.PI * 2); ctx.fill();
+
+  if (c.kind === 'cat') {
+    ctx.fillStyle = c.skin;
+    ctx.beginPath(); ctx.moveTo(-46, H_HEAD - 34); ctx.lineTo(-30, H_HEAD - 78); ctx.lineTo(-6, H_HEAD - 44); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(46, H_HEAD - 34); ctx.lineTo(30, H_HEAD - 78); ctx.lineTo(6, H_HEAD - 44); ctx.closePath(); ctx.fill();
+  } else if (c.kind === 'robot') {
+    ctx.strokeStyle = c.hair; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(0, H_HEAD - R_HEAD); ctx.lineTo(0, H_HEAD - R_HEAD - 26); ctx.stroke();
+    ctx.fillStyle = ACCENT();
+    ctx.beginPath(); ctx.arc(0, H_HEAD - R_HEAD - 32, 9, 0, Math.PI * 2); ctx.fill();
+  } else {
+    // hair
+    ctx.fillStyle = c.hair;
+    ctx.beginPath();
+    ctx.arc(0, H_HEAD - 6, R_HEAD + 2, Math.PI * 1.02, Math.PI * 2.02);
+    ctx.lineTo(R_HEAD * 0.86, H_HEAD + 8);
+    ctx.quadraticCurveTo(0, H_HEAD - 30, -R_HEAD * 0.86, H_HEAD + 8);
+    ctx.closePath(); ctx.fill();
+    if (c.kind === 'girl') {
+      ctx.beginPath();
+      ctx.ellipse(-R_HEAD - 6, H_HEAD + 26, 22, 34, -0.3, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  // face
+  const eyeY = H_HEAD - 6, eyeX = 21;
+  if (c.kind === 'robot') {
+    ctx.fillStyle = '#20304a';
+    roundRect(ctx, -32, eyeY - 14, 24, 22, 6); ctx.fill();
+    roundRect(ctx, 8, eyeY - 14, 24, 22, 6); ctx.fill();
+    ctx.fillStyle = ACCENT2();
+    ctx.beginPath(); ctx.arc(-20, eyeY - 3, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(20, eyeY - 3, 5, 0, Math.PI * 2); ctx.fill();
+  } else if (blink) {
+    ctx.strokeStyle = '#2a2036'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(-eyeX - 10, eyeY); ctx.lineTo(-eyeX + 10, eyeY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(eyeX - 10, eyeY); ctx.lineTo(eyeX + 10, eyeY); ctx.stroke();
+  } else {
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(-eyeX, eyeY, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(eyeX, eyeY, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#241a33';
+    ctx.beginPath(); ctx.arc(-eyeX + 1, eyeY + 1, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(eyeX + 1, eyeY + 1, 6, 0, Math.PI * 2); ctx.fill();
+  }
+  if (c.kind === 'cat') {
+    ctx.strokeStyle = 'rgba(60,40,20,.55)'; ctx.lineWidth = 3;
+    [-1, 1].forEach(sgn => {
+      ctx.beginPath(); ctx.moveTo(sgn * 20, eyeY + 26); ctx.lineTo(sgn * 56, eyeY + 18); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(sgn * 20, eyeY + 32); ctx.lineTo(sgn * 56, eyeY + 36); ctx.stroke();
+    });
+  }
+
+  // mouth
+  const my = H_HEAD + 30;
+  if (talking) {
+    const open = 4 + Math.abs(Math.sin(t * 13)) * 11;
+    ctx.fillStyle = '#8a2f3c';
+    ctx.beginPath(); ctx.ellipse(0, my, 13, open, 0, 0, Math.PI * 2); ctx.fill();
+  } else {
+    ctx.strokeStyle = '#8a2f3c'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(0, my - 6, 13, 0.25 * Math.PI, 0.75 * Math.PI); ctx.stroke();
+  }
+  // cheeks
+  ctx.fillStyle = 'rgba(240,120,130,.25)';
+  ctx.beginPath(); ctx.arc(-38, my - 6, 9, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(38, my - 6, 9, 0, Math.PI * 2); ctx.fill();
+
+  // front arm
+  ctx.strokeStyle = c.skin; ctx.lineWidth = 20;
+  ctx.beginPath(); ctx.moveTo(-46, -190);
+  const hx = -72 - armSwing * 0.6 + wave * 0.5, hy = -140 + wave * 0.5;
+  ctx.quadraticCurveTo(-84 - armSwing, -160, hx, hy); ctx.stroke();
+  ctx.fillStyle = c.skin;
+  ctx.beginPath(); ctx.arc(hx, hy, 11, 0, Math.PI * 2); ctx.fill();
+
+  ctx.restore();
+}
+
+function drawBackdrop(ctx, kind) {
+  const a = ACCENT();
+  if (kind === 'sky') {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#bfe6ff'); g.addColorStop(1, '#eaf7ff');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(255,214,102,.9)';
+    ctx.beginPath(); ctx.arc(1090, 130, 62, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.92)';
+    [[240, 150, 1], [520, 100, .75], [880, 190, .6]].forEach(([x, y, k]) => {
+      ctx.beginPath();
+      ctx.arc(x, y, 40 * k, 0, Math.PI * 2);
+      ctx.arc(x + 42 * k, y + 8 * k, 30 * k, 0, Math.PI * 2);
+      ctx.arc(x - 42 * k, y + 8 * k, 30 * k, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.fillStyle = '#9bd98a';
+    ctx.beginPath(); ctx.moveTo(0, 600); ctx.quadraticCurveTo(W / 2, 560, W, 600); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,.05)';
+    ctx.fillRect(0, 620, W, H - 620);
+  } else if (kind === 'lab') {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#1a2340'); g.addColorStop(1, '#0f1730');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(120,180,255,.14)'; ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = 0; y < H; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    ctx.fillStyle = rgba(ACCENT2(), .18);
+    ctx.beginPath(); ctx.arc(200, 620, 220, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(1080, 640, 200, 0, Math.PI * 2); ctx.fill();
+  } else {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, mix(a, '#ffffff', .92)); g.addColorStop(1, mix(a, '#ffffff', .78));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = mix(a, '#ffffff', .68);
+    ctx.fillRect(0, 600, W, H - 600);
+    ctx.fillStyle = 'rgba(255,255,255,.35)';
+    for (let i = 0; i < 6; i++) ctx.fillRect(60 + i * 200, 90, 120, 6);
+  }
+}
+
+function speechBubble(ctx, x, y, text, alignRight) {
+  if (!text) return;
+  ctx.save();
+  ctx.direction = 'rtl'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  ctx.font = F(700, 30);
+  let lines = wrapText(ctx, text, 520);
+  if (lines.length > 3) lines = [lines[0], lines[1], lines.slice(2).join(' ')];
+  const lh = 42;
+  const bw = Math.min(580, Math.max(...lines.map(l => ctx.measureText(l).width)) + 52);
+  const bh = lines.length * lh + 26;
+  let bx = clamp(x - bw / 2, 30, W - bw - 30);
+  const by = clamp(y - bh - 26, 80, H - bh - 120);
+  ctx.fillStyle = '#fff';
+  ctx.shadowColor = 'rgba(20,12,45,.18)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
+  roundRect(ctx, bx, by, bw, bh, 22); ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.beginPath();
+  const tx = clamp(x, bx + 40, bx + bw - 40);
+  ctx.moveTo(tx - 14, by + bh - 2); ctx.lineTo(tx, by + bh + 22); ctx.lineTo(tx + 14, by + bh - 2);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#221a3c';
+  lines.forEach((l, i) => ctx.fillText(l, bx + bw - 26, by + 16 + lh / 2 + i * lh));
+  ctx.restore();
+}
+
+function drawCartoon(ctx, sc, t, progress) {
+  drawBackdrop(ctx, sc.bg || 'class');
+  topStrip(ctx, sc);
+
+  const chunks = chunksFor(sc.narration, 40);
+  const cur = chunkAt(chunks, t);
+  const cast = (sc.cast && sc.cast.length ? sc.cast : ['sif', 'nour']).slice(0, 2);
+  const speaker = cast.length > 1 ? (sc.speaker === 1 ? 1 : 0) : 0;
+
+  // board
+  const im = imgOf(sc);
+  const bx = 60, by = 110, bw = 360, bh = 290;
+  if (sc.board && (im || S.meta.title)) {
+    ctx.save();
+    ctx.fillStyle = '#fff';
+    ctx.shadowColor = 'rgba(20,12,45,.18)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = 8;
+    roundRect(ctx, bx, by, bw, bh, 16); ctx.fill();
+    ctx.shadowColor = 'transparent';
+    if (im) {
+      const r = fitContain(im.naturalWidth, im.naturalHeight, { x: bx + 10, y: by + 10, w: bw - 20, h: bh - 20 });
+      ctx.drawImage(im, r.x, r.y, r.w, r.h);
+    } else {
+      ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = F(900, 30); ctx.fillStyle = '#221a3c';
+      const lines = wrapText(ctx, S.meta.title || 'الدرس', bw - 48);
+      lines.slice(0, 5).forEach((l, i) => ctx.fillText(l, bx + bw / 2, by + bh / 2 - (Math.min(5, lines.length) - 1) * 22 + i * 44));
+    }
+    ctx.restore();
+  }
+
+  // characters
+  const spots = cast.length > 1 ? [640, 1000] : [830];
+  const entry = clamp(t / 0.6, 0, 1);
+  cast.forEach((key, i) => {
+    const isTalk = i === speaker;
+    const x = spots[i] + (isTalk ? Math.sin(t * 2.2) * 3 : 0);
+    const scale = (cast.length > 1 ? 1.02 : 1.18) * (isTalk ? 1.0 : 0.97);
+    const footY = 690 + (1 - ease(entry)) * 220;
+    drawCharacter(ctx, key, x, footY, scale, {
+      t: t + i * 1.7, talking: isTalk && !!cur, blink: (Math.floor(t * 1.7 + i * 2) % 4 === 3),
+      gesture: isTalk && Math.floor(t * 1.4) % 3 === 1, flip: i === 0 ? -1 : 1
+    });
+  });
+
+  // bubble above the speaker
+  const sp = cast.length > 1 ? spots[speaker] : spots[0];
+  if (cur) speechBubble(ctx, sp, 330, cur);
+
+  progressBar(ctx, progress);
+}
+
+/* ---------- dispatch ---------- */
+function drawScene(ctx, sc, t, progress) {
+  ctx.save();
+  ctx.clearRect(0, 0, W, H);
+  if (sc.kind === 'cover') drawCover(ctx, sc, t, progress);
+  else if (sc.kind === 'cartoon') drawCartoon(ctx, sc, t, progress);
+  else if (sc.kind === 'summary') drawSummary(ctx, sc, t, progress);
+  else drawPageScene(ctx, sc, t, progress);
+  // fade in
+  if (t < 0.34) {
+    ctx.globalAlpha = 1 - t / 0.34;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+}
+/* ===== part 3: screens ===== */
+const stage = $('#stage');
+const sctx = stage.getContext('2d');
+
+/* ---------- pages ---------- */
+function renderPages() {
+  const box = $('#pageList');
+  box.innerHTML = '';
+  S.pages.forEach((p, i) => {
+    const d = document.createElement('div');
+    d.className = 'thumb';
+    d.innerHTML = `<img src="${p.dataUrl}" alt=""><button class="x" data-i="${i}">×</button><div class="n">صفحة ${i + 1}</div>`;
+    box.appendChild(d);
+  });
+  if (!S.pages.length) {
+    box.innerHTML = '<p class="note" style="grid-column:1/-1;margin:0">لسه مفيش صفحات. ضيفي صورة صفحة من الكتاب، أو استخدمي «مثال جاهز» من فوق عشان تشوفي الأداة شغالة.</p>';
+  }
+  box.querySelectorAll('.x').forEach(b => b.onclick = () => {
+    const i = +b.dataset.i;
+    S.pages.splice(i, 1);
+    S.scenes = S.scenes.filter(s => s.kind !== 'page' || pageById(s.pageId));
+    renderPages(); renderSceneList(); renderVideoTab(); drawStatic(); save();
+  });
+}
+
+/* ---------- scene list ---------- */
+const KIND_LABEL = { cover: 'غلاف', page: 'صفحة الكتاب', cartoon: 'كارتون', summary: 'ملخص' };
+const BG_LABEL = { class: 'فصل', sky: 'سماء', lab: 'معمل' };
+
+function renderSceneList() {
+  const box = $('#sceneList');
+  box.innerHTML = '';
+  if (!S.scenes.length) {
+    box.innerHTML = '<div class="card"><p class="hint">مفيش مشاهد لسه. اضغطي «رتّب تلقائي من الصفحات»، أو «+ غلاف» و«+ ملخص»، أو حوّلي نص الدرس لمشاهد كارتون من تبويب «الدرس».</p></div>';
+    return;
+  }
+  S.scenes.forEach((sc, i) => {
+    const el = document.createElement('div');
+    el.className = 'scene' + (i === S.sel ? ' sel' : '');
+    el.dataset.i = i;
+    const dur = estDur(sc);
+    el.innerHTML = `
+      <div class="head">
+        <span class="kind">${i + 1} · ${KIND_LABEL[sc.kind] || sc.kind}</span>
+        <span class="dur">${fmtTime(dur)}${sc.audio ? ' · مسجّل' : ''}</span>
+      </div>
+      <textarea rows="2" placeholder="اكتبي اللي هتقوليه في المشهد ده…">${(sc.narration || '').replace(/</g, '&lt;')}</textarea>
+      <div class="tools">
+        <button class="chip" data-act="up">↑</button>
+        <button class="chip" data-act="down">↓</button>
+        ${sc.kind === 'page' ? '<button class="chip" data-act="page">صفحة ' + ((S.pages.findIndex(p => p.id === sc.pageId) + 1) || '?') + '</button><button class="chip" data-act="focus">الجزء المهم</button>' : ''}
+        ${sc.kind === 'page' || sc.kind === 'cartoon' ? '<button class="chip" data-act="style">' + (sc.kind === 'page' ? 'حوّله كارتون' : 'خلّيه صفحة') + '</button>' : ''}
+        ${sc.kind === 'cartoon' ? '<button class="chip" data-act="cast">الشخصيات</button><button class="chip" data-act="bg">' + (BG_LABEL[sc.bg] || 'فصل') + '</button><button class="chip" data-act="speaker">المتحدث: ' + (sc.speaker ? (CAST[sc.cast[1]] || {}).name : (CAST[sc.cast[0]] || {}).name) + '</button><button class="chip" data-act="board">' + (sc.board ? 'اللوحة ظاهرة' : 'اللوحة مخفية') + '</button>' : ''}
+        <button class="chip danger" data-act="del">حذف</button>
+      </div>`;
+    const ta = el.querySelector('textarea');
+    ta.oninput = () => {
+      sc.narration = ta.value;
+      el.querySelector('.dur').textContent = fmtTime(estDur(sc)) + (sc.audio ? ' · مسجّل' : '');
+      save(); drawStatic();
+    };
+    el.onclick = (ev) => {
+      if (ev.target.closest('[data-act]') || ev.target.tagName === 'TEXTAREA') return;
+      S.sel = i; renderSceneList(); drawStatic(); save();
+    };
+    el.querySelectorAll('[data-act]').forEach(b => b.onclick = (ev) => {
+      ev.stopPropagation();
+      const act = b.dataset.act;
+      if (act === 'up' && i > 0) { [S.scenes[i - 1], S.scenes[i]] = [S.scenes[i], S.scenes[i - 1]]; S.sel = i - 1; }
+      else if (act === 'down' && i < S.scenes.length - 1) { [S.scenes[i + 1], S.scenes[i]] = [S.scenes[i], S.scenes[i + 1]]; S.sel = i + 1; }
+      else if (act === 'del') { S.scenes.splice(i, 1); S.sel = clamp(S.sel, 0, Math.max(0, S.scenes.length - 1)); }
+      else if (act === 'style') { sc.kind = sc.kind === 'page' ? 'cartoon' : 'page'; if (sc.kind === 'page' && !sc.pageId && S.pages[0]) sc.pageId = S.pages[0].id; }
+      else if (act === 'cast') {
+        const pairs = [['sif', 'nour'], ['nour', 'robo'], ['sif', 'mishmish'], ['robo', 'mishmish'], ['nour', 'mishmish'], ['sif', 'robo']];
+        const cur = sc.cast.join(',');
+        const idx = pairs.findIndex(p => p.join(',') === cur);
+        sc.cast = pairs[(idx + 1) % pairs.length].slice();
+      }
+      else if (act === 'bg') { const order = ['class', 'sky', 'lab']; sc.bg = order[(order.indexOf(sc.bg) + 1) % order.length]; }
+      else if (act === 'speaker') { sc.speaker = sc.speaker ? 0 : 1; }
+      else if (act === 'board') { sc.board = !sc.board; }
+      else if (act === 'page') {
+        if (!S.pages.length) { toast('ضيفي صفحة الأول'); return; }
+        const ci = S.pages.findIndex(p => p.id === sc.pageId);
+        sc.pageId = S.pages[(ci + 1) % S.pages.length].id;
+      }
+      else if (act === 'focus') { openFocus(i); return; }
+      S.sel = clamp(S.sel, 0, S.scenes.length - 1);
+      renderSceneList(); drawStatic(); save();
+    });
+    box.appendChild(el);
+  });
+}
+
+/* ---------- voice list ---------- */
+function renderVoiceList() {
+  const box = $('#voiceList');
+  box.innerHTML = '';
+  if (!S.scenes.length) { box.innerHTML = '<p class="note">لسه مفيش مشاهد.</p>'; return; }
+  S.scenes.forEach((sc, i) => {
+    const row = document.createElement('div');
+    row.className = 'scene';
+    const has = sc.audio && sc.audio.duration;
+    row.innerHTML = `
+      <div class="head">
+        <span class="kind">${i + 1} · ${KIND_LABEL[sc.kind] || sc.kind}</span>
+        <span class="dur">${has ? 'مسجّل ' + fmtTime(sc.audio.duration) : 'لسه فاضي'}</span>
+      </div>
+      <p class="note" style="margin:0 0 8px">${(sc.narration || '').slice(0, 110) || 'المشهد من غير نص — اكتبي نصه من تبويب المشاهد'}</p>
+      <div class="tools">
+        <button class="chip" data-act="rec">${has ? 'تسجيل تاني' : 'سجّل صوتك'}</button>
+        <button class="chip" data-act="play" ${has ? '' : 'disabled'}>اسمع</button>
+        <button class="chip" data-act="file">ارفع ملف صوت</button>
+        <button class="chip danger" data-act="clear" ${has ? '' : 'disabled'}>امسح</button>
+      </div>`;
+    row.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
+      const act = b.dataset.act;
+      if (act === 'rec') startRec(sc, row);
+      else if (act === 'play') playAudio(sc.audio);
+      else if (act === 'file') pickAudioFile(sc);
+      else if (act === 'clear') { sc.audio = null; renderVoiceList(); renderVideoTab(); save(); }
+    });
+    box.appendChild(row);
+  });
+}
+
+/* ---------- video tab ---------- */
+function renderVideoTab() {
+  $('#statScenes').textContent = S.scenes.length + ' مشهد';
+  $('#statDur').textContent = fmtTime(totalDur());
+  const sv = $('#statVoice');
+  const n = S.scenes.filter(s => s.audio && s.audio.duration).length;
+  sv.textContent = n ? n + ' مشهد بصوت' : 'بدون صوت';
+  sv.className = 'pill' + (n ? '' : ' muted');
+  $('#btnRender').disabled = !S.scenes.length;
+}
+
+/* ---------- static frame ---------- */
+let previewRAF = 0;
+function stopPreview() { cancelAnimationFrame(previewRAF); previewRAF = 0; if (curPreviewAudio) { curPreviewAudio.pause(); curPreviewAudio = null; } }
+let curPreviewAudio = null;
+
+function drawStatic() {
+  if (S.tab === 'setup') return;
+  const sc = S.scenes[S.sel];
+  $('#playerInfo').textContent = S.scenes.length ? `مشهد ${S.sel + 1} من ${S.scenes.length}` : '';
+  if (!sc) { sctx.clearRect(0, 0, W, H); return; }
+  drawScene(sctx, sc, Math.min(0.45, estDur(sc) * 0.5), 0);
+}
+
+function playPreview() {
+  stopPreview();
+  const sc = S.scenes[S.sel];
+  if (!sc) return;
+  const dur = estDur(sc);
+  if (sc.audio && sc.audio.blob) {
+    const url = URL.createObjectURL(sc.audio.blob);
+    const a = new Audio(url);
+    a.onended = () => URL.revokeObjectURL(url);
+    a.play().catch(() => {});
+    curPreviewAudio = a;
+  }
+  const t0 = performance.now();
+  const loop = () => {
+    const el = (performance.now() - t0) / 1000;
+    const t = clamp(el / dur, 0, 1);
+    drawScene(sctx, sc, t, t * (estDur(sc) / Math.max(1, totalDur())));
+    if (el < dur) previewRAF = requestAnimationFrame(loop);
+    else { drawStatic(); }
+  };
+  previewRAF = requestAnimationFrame(loop);
+}
+
+/* ---------- focus editor ---------- */
+let focusScene = null, dragStart = null, dragRect = null;
+function openFocus(i) {
+  const sc = S.scenes[i];
+  const page = pageById(sc.pageId);
+  const im = page ? IMG.get(page.id) : null;
+  if (!im) { toast('المشهد ده مش مربوط بصفحة'); return; }
+  focusScene = sc;
+  const img = $('#focusImg');
+  img.src = page.dataUrl;
+  $('#focusModal').classList.add('on');
+  const rect = $('#focusRect');
+  rect.style.display = 'none';
+  if (sc.focus && !(sc.focus.x === 0 && sc.focus.y === 0 && sc.focus.w === 1 && sc.focus.h === 1)) {
+    setTimeout(() => {
+      const st = $('#focusStage').getBoundingClientRect();
+      rect.style.display = 'block';
+      rect.style.right = (sc.focus.x * st.width) + 'px';
+      rect.style.top = (sc.focus.y * st.height) + 'px';
+      rect.style.width = (sc.focus.w * st.width) + 'px';
+      rect.style.height = (sc.focus.h * st.height) + 'px';
+      dragRect = { x: sc.focus.x, y: sc.focus.y, w: sc.focus.w, h: sc.focus.h };
+    }, 120);
+  } else dragRect = null;
+}
+function closeFocus() { $('#focusModal').classList.remove('on'); focusScene = null; }
+
+/* ---------- auto builds ---------- */
+function autoFromPages() {
+  if (!S.pages.length) { toast('ضيفي صفحة الأول'); return; }
+  const scenes = [];
+  scenes.push(makeScene('cover', {
+    narration: S.meta.title ? `النهارده هنشرح ${S.meta.title}${S.meta.grade ? '، ' + S.meta.grade : ''}. يلا نبدأ.` : ''
+  }));
+  S.pages.forEach((p, i) => {
+    scenes.push(makeScene('page', {
+      pageId: p.id,
+      narration: i === 0 ? 'بصّوا على الصفحة دي كويس، هنمشي عليها خطوة خطوة.' : ''
+    }));
+  });
+  scenes.push(makeScene('summary', { narration: 'كده خلصنا. راجعوا الدرس تاني، ولو في حاجة مش واضحة اكتبوها في التعليقات.' }));
+  S.scenes = scenes;
+  S.sel = 0;
+  renderSceneList(); renderVideoTab(); drawStatic(); save();
+  toast('جهزت ' + scenes.length + ' مشهد');
+}
+
+function splitLessonText(txt) {
+  const clean = (txt || '').replace(/\r/g, '');
+  let parts = clean.split(/\n{2,}|\n/).map(s => s.trim()).filter(Boolean);
+  if (parts.length < 3) parts = clean.split(/(?<=[.!؟?؛])\s+/).map(s => s.trim()).filter(Boolean);
+  const out = [];
+  let cur = [];
+  const count = a => a.join(' ').split(/\s+/).filter(Boolean).length;
+  for (const p of parts) {
+    cur.push(p);
+    if (count(cur) >= 34) { out.push(cur.join(' ')); cur = []; }
+  }
+  if (cur.length) {
+    if (out.length && count(cur) < 12) out[out.length - 1] += ' ' + cur.join(' ');
+    else out.push(cur.join(' '));
+  }
+  return out.slice(0, 16);
+}
+
+function autoFromText() {
+  const txt = S.meta.text || $('#fText').value || '';
+  const segs = splitLessonText(txt);
+  if (segs.length < 2) { toast('اكتبي نص الدرس الأول (فقرة أو أكتر)'); return; }
+  const pairs = [['sif', 'nour'], ['nour', 'robo'], ['sif', 'mishmish'], ['robo', 'mishmish']];
+  const scenes = [makeScene('cover', {
+    narration: S.meta.title ? `النهارده هنشرح ${S.meta.title}${S.meta.grade ? '، ' + S.meta.grade : ''}. يلا بينا.` : ''
+  })];
+  segs.forEach((seg, i) => {
+    scenes.push(makeScene('cartoon', {
+      narration: seg,
+      cast: pairs[i % pairs.length].slice(),
+      speaker: i % 2,
+      bg: i % 3 === 0 ? 'class' : (i % 3 === 1 ? 'sky' : 'lab'),
+      board: i % 3 === 0
+    }));
+  });
+  const lastWords = segs[segs.length - 1].split(/(?<=[.!؟?])\s+/).filter(Boolean).slice(-4);
+  scenes.push(makeScene('summary', { narration: 'نلخّص اللي اتكلمنا فيه.', bullets: lastWords }));
+  S.scenes = scenes;
+  S.sel = 0;
+  renderSceneList(); renderVideoTab(); drawStatic(); save();
+  toast('حوّلت النص لـ ' + scenes.length + ' مشهد كارتون');
+}
+
+/* ---------- demo ---------- */
+function demoPageDataUrl() {
+  const c = document.createElement('canvas');
+  c.width = 900; c.height = 1200;
+  const x = c.getContext('2d');
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, 900, 1200);
+  x.strokeStyle = '#d9d5ea'; x.lineWidth = 2; x.strokeRect(30, 30, 840, 1140);
+  x.direction = 'rtl'; x.textAlign = 'right';
+  x.fillStyle = '#6D4AE6'; x.fillRect(60, 70, 780, 90);
+  x.fillStyle = '#fff'; x.font = '900 44px Cairo, sans-serif';
+  x.fillText('الدرس الأول: الأجهزة الملحقة', 810, 132);
+  const lines = [
+    'الأجهزة الملحقة هي أجهزة توصل بالكمبيوتر',
+    'عشان توسّع شغله أو تسهّل استخدامه.',
+    '',
+    '١) الطابعة: بتطبع الورق والأوراق.',
+    '٢) الماسح الضوئي: بيحوّل الورقة لصورة رقمية.',
+    '٣) السماعات: بتطلع الصوت.',
+    '٤) الميكروفون: بيدخل الصوت للكمبيوتر.',
+    '٥) الكاميرا: بتصوّر فيديو.',
+    '',
+    'يعني إيه؟ يعني الكمبيوتر لوحده مش كفاية،',
+    'وبنضيف عليه أجهزة على قد الشغل اللي بنعمله.'
+  ];
+  x.font = '600 34px Cairo, sans-serif'; x.fillStyle = '#221a3c';
+  let y = 240;
+  lines.forEach(l => { if (l) x.fillText(l, 810, y); y += l ? 62 : 34; });
+  x.fillStyle = '#eef1ff'; x.fillRect(60, 950, 780, 180);
+  x.fillStyle = '#3b3560'; x.font = '700 30px Cairo, sans-serif';
+  x.fillText('نشاط: اكتب اسم الجهاز اللي بيطبع الورق.', 810, 1010);
+  return c.toDataURL('image/jpeg', 0.9);
+}
+function loadDemo() {
+  if (!S.meta.title) S.meta.title = 'الأجهزة الملحقة بالحاسب';
+  if (!S.meta.grade) S.meta.grade = 'الصف الأول الإعدادي';
+  S.meta.text = 'الأجهزة الملحقة هي أجهزة توصل بالكمبيوتر عشان توسّع شغله. الطابعة بتطبع الورق. الماسح الضوئي بيحوّل الورقة لصورة رقمية. السماعات بتطلع الصوت، والميكروفون بيدخل الصوت. الكاميرا بتصوّر فيديو. الكمبيوتر لوحده مش كفاية، وبنضيف عليه أجهزة على قد الشغل.';
+  S.pages = [{ id: uid(), name: 'صفحة تجريبية', dataUrl: demoPageDataUrl(), w: 900, h: 1200 }];
+  const p = S.pages[0];
+  const scenes = [
+    makeScene('cover', { narration: 'النهارده هنشرح الأجهزة الملحقة بالحاسب. يلا بينا نشوف هي إيه.' }),
+    makeScene('page', { pageId: p.id, motion: 'in', narration: 'بصّوا على الصفحة: الدرس بيتكلم عن الأجهزة اللي بنوصلها بالكمبيوتر عشان توسّع شغله.' }),
+    makeScene('page', { pageId: p.id, focus: { x: 0.03, y: 0.16, w: 0.94, h: 0.42 }, motion: 'in', narration: 'أول جهاز: الطابعة، وظيفتها إنها تطبع الورق. وتاني جهاز الماسح الضوئي، بيحوّل الورقة لصورة على الكمبيوتر.' }),
+    makeScene('cartoon', { cast: ['sif', 'nour'], speaker: 0, bg: 'class', narration: 'خلاص، كده عرفنا إن الكمبيوتر لوحده مش كفاية، وبنضيف عليه أجهزة على قد الشغل.' }),
+    makeScene('summary', { bullets: ['الأجهزة الملحقة بتوسّع شغل الكمبيوتر', 'الطابعة للطباعة', 'الماسح للتحويل لصورة', 'السماعة والميكروفون للصوت'], narration: 'نلخّص الدرس في أربع نقط.' })
+  ];
+  S.scenes = scenes;
+  S.sel = 0;
+  syncSetupFields();
+  ensureImages().then(() => { renderPages(); renderSceneList(); renderVideoTab(); drawStatic(); });
+  save();
+  toast('حمّلت مثال جاهز — اضغطي «٤ الفيديو» واعملي الفيديو');
+}
+
+/* ---------- setup fields ---------- */
+function syncSetupFields() {
+  $('#fTitle').value = S.meta.title || '';
+  $('#fGrade').value = S.meta.grade || '';
+  $('#fChannel').value = S.meta.channel || 'تك زون';
+  $('#fAccent').value = S.meta.accent || '#6D4AE6';
+  if ($('#fText')) $('#fText').value = S.meta.text || '';
+}
+/* ===== part 4: audio, recording, export, boot ===== */
+let AC = null;
+function ac() {
+  if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+  return AC;
+}
+async function decodeBlob(blob) {
+  try {
+    const ab = await blob.arrayBuffer();
+    return await ac().decodeAudioData(ab);
+  } catch (e) { return null; }
+}
+function playAudio(audio) {
+  if (!audio || !audio.blob) return;
+  const a = new Audio(URL.createObjectURL(audio.blob));
+  a.play().catch(() => toast('مش قادر أشغّل التسجيل'));
+}
+function pickAudioFile(sc) {
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = 'audio/*';
+  inp.onchange = async () => {
+    const f = inp.files && inp.files[0];
+    if (!f) return;
+    toast('بقرا الملف…');
+    const buf = await decodeBlob(f);
+    if (!buf) { toast('الملف ده مش مقروء — جرّبي mp3 أو m4a أو wav'); return; }
+    sc.audio = { blob: f, buffer: buf, duration: buf.duration };
+    renderVoiceList(); renderVideoTab(); save();
+    toast('اتضاف: ' + fmtTime(buf.duration));
+  };
+  inp.click();
+}
+
+/* ---------- recording ---------- */
+let rec = null;
+async function startRec(sc, row) {
+  if (rec) { stopRec(); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    toast('المتصفح مش سامح بالميكروفون هنا'); return;
+  }
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  } catch (e) { toast('محتاج إذن الميكروفون من المتصفح'); return; }
+  const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+  const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+  const chunks = [];
+  mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  const idx = S.scenes.indexOf(sc);
+  const live = document.createElement('div');
+  live.innerHTML = `<p class="note" style="color:#e5484d;font-weight:800"><span class="rec-dot"></span> بيتسجل… <span class="el">0:00</span></p>
+    <div class="tele">${(sc.narration || 'اقرأي اللي عايزة تقوليه').replace(/</g, '&lt;')}</div>
+    <button class="btn small" style="margin-top:8px;background:#e5484d;box-shadow:none">إيقاف وحفظ</button>`;
+  row.appendChild(live);
+  live.querySelector('button').onclick = stopRec;
+  const t0 = performance.now();
+  const el = live.querySelector('.el');
+  const tick = setInterval(() => { el.textContent = fmtTime((performance.now() - t0) / 1000); }, 250);
+  mr.start(250);
+  rec = { mr, stream, chunks, sc, live, tick, t0 };
+  // animate the scene while she talks
+  S.sel = idx; drawStatic();
+  const dur0 = Math.max(30, estDur(sc) * 3);
+  const anim = () => {
+    if (!rec) return;
+    const e = (performance.now() - t0) / 1000;
+    drawScene(sctx, sc, clamp(e / dur0, 0, 0.999), 0);
+    requestAnimationFrame(anim);
+  };
+  requestAnimationFrame(anim);
+}
+function stopRec() {
+  if (!rec) return;
+  const r = rec; rec = null;
+  clearInterval(r.tick);
+  try { r.mr.stop(); } catch (e) {}
+  r.stream.getTracks().forEach(t => t.stop());
+  const blob = new Blob(r.chunks, { type: r.mr.mimeType || 'audio/webm' });
+  r.live.remove();
+  toast('بحفظ التسجيل…');
+  decodeBlob(blob).then(buf => {
+    if (!buf) { toast('التسجيل مش مقروء — جرّبي تاني'); return; }
+    r.sc.audio = { blob, buffer: buf, duration: buf.duration };
+    renderVoiceList(); renderVideoTab(); save();
+    toast('اتحفظ — ' + fmtTime(buf.duration));
+  });
+}
+
+/* ---------- export ---------- */
+function pickVideoMime() {
+  const list = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm',
+    'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4'];
+  if (!window.MediaRecorder) return '';
+  for (const m of list) { try { if (MediaRecorder.isTypeSupported(m)) return m; } catch (e) {} }
+  return '';
+}
+let rendering = false;
+async function renderVideo() {
+  if (rendering) return;
+  if (!S.scenes.length) { toast('مفيش مشاهد'); return; }
+  if (!window.MediaRecorder || !stage.captureStream) { toast('المتصفح ده مش بيدعم تسجيل الفيديو — جرّبي كروم'); return; }
+  rendering = true;
+  stopPreview();
+  $('#btnRender').disabled = true;
+  $('#videoOut').style.display = 'none';
+  $('#outRow').style.display = 'none';
+  const bar = $('#bar'), msg = $('#renderMsg');
+  bar.style.width = '0%';
+  msg.textContent = 'بجهّز…';
+  let lock = null;
+  try { if (navigator.wakeLock) lock = await navigator.wakeLock.request('screen'); } catch (e) {}
+
+  const ctxA = ac();
+  try { await ctxA.resume(); } catch (e) {}
+  for (const sc of S.scenes) {
+    if (sc.audio && sc.audio.blob && !sc.audio.buffer) {
+      const b = await decodeBlob(sc.audio.blob);
+      if (b) { sc.audio.buffer = b; sc.audio.duration = b.duration; }
+    }
+  }
+  const dest = ctxA.createMediaStreamDestination();
+  const stream = stage.captureStream(30);
+  const audioTrack = dest.stream.getAudioTracks()[0];
+  if (audioTrack) stream.addTrack(audioTrack);
+  const mime = pickVideoMime();
+  let rec2;
+  try {
+    rec2 = new MediaRecorder(stream, Object.assign({ videoBitsPerSecond: 4200000, audioBitsPerSecond: 128000 },
+      mime ? { mimeType: mime } : {}));
+  } catch (e) {
+    msg.textContent = 'مش قادر أبدأ التسجيل على المتصفح ده.';
+    rendering = false; $('#btnRender').disabled = false;
+    return;
+  }
+  const chunks = [];
+  rec2.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  const stopped = new Promise(res => { rec2.onstop = res; });
+  rec2.start(1000);
+
+  const total = totalDur();
+  let done = 0;
+  for (let i = 0; i < S.scenes.length; i++) {
+    const sc = S.scenes[i];
+    S.sel = i;
+    msg.textContent = `بجمّع مشهد ${i + 1} من ${S.scenes.length}…`;
+    await new Promise(res => {
+      const dur = estDur(sc);
+      let src = null;
+      if (sc.audio && sc.audio.buffer) {
+        src = ctxA.createBufferSource();
+        src.buffer = sc.audio.buffer;
+        src.connect(dest);
+      }
+      const t0 = performance.now();
+      try { if (src) src.start(); } catch (e) {}
+      const loop = () => {
+        const el = (performance.now() - t0) / 1000;
+        const t = clamp(el / dur, 0, 1);
+        drawScene(sctx, sc, t, (done + Math.min(el, dur)) / total);
+        bar.style.width = Math.round(((done + Math.min(el, dur)) / total) * 100) + '%';
+        if (el < dur) requestAnimationFrame(loop);
+        else { try { src && src.stop(); } catch (e) {} done += dur; res(); }
+      };
+      requestAnimationFrame(loop);
+    });
+  }
+  msg.textContent = 'بخلّص الملف…';
+  try { rec2.stop(); } catch (e) {}
+  await stopped;
+  if (audioTrack) audioTrack.stop();
+  stream.getTracks().forEach(t => t.stop());
+  try { if (lock) lock.release(); } catch (e) {}
+
+  const ext = (rec2.mimeType || mime || 'video/webm').includes('mp4') ? 'mp4' : 'webm';
+  const blob = new Blob(chunks, { type: rec2.mimeType || 'video/webm' });
+  window.__out = { blob, ext };
+  const url = URL.createObjectURL(blob);
+  const v = $('#videoOut');
+  v.src = url; v.style.display = 'block';
+  $('#outRow').style.display = 'flex';
+  $('#outNote').textContent = `حجم الفيديو ${(blob.size / 1048576).toFixed(1)} ميجا · ${ext.toUpperCase()} — يترفع على يوتيوب زي ما هو.`;
+  msg.textContent = 'خلص. عاينيه من هنا الأول قبل التحميل.';
+  bar.style.width = '100%';
+  rendering = false;
+  $('#btnRender').disabled = false;
+  $('#btnRender').textContent = 'اعمل الفيديو تاني';
+}
+
+function safeName() {
+  return (S.meta.title || 'درس').replace(/[\\/:*?"<>|\n]/g, '').slice(0, 60).trim() || 'درس';
+}
+function downloadBlob(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+function downloadVideo() {
+  if (!window.__out) { toast('اعملي الفيديو الأول'); return; }
+  downloadBlob(window.__out.blob, safeName() + '.' + window.__out.ext);
+}
+function exportCover() {
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const cx = c.getContext('2d');
+  const cover = S.scenes.find(s => s.kind === 'cover') || S.scenes[0];
+  drawScene(cx, cover, 0.6, 0);
+  c.toBlob(b => downloadBlob(b, safeName() + '-غلاف.png'), 'image/png');
+}
+function exportScript() {
+  const lines = S.scenes.map((s, i) =>
+    `# مشهد ${i + 1} — ${KIND_LABEL[s.kind] || s.kind} (${fmtTime(estDur(s))})\n${s.narration || '—'}\n` +
+    (s.bullets && s.bullets.length ? s.bullets.map(b => '• ' + b).join('\n') + '\n' : ''));
+  const txt = `${S.meta.title || 'درس'}${S.meta.grade ? ' — ' + S.meta.grade : ''}\n\n` + lines.join('\n');
+  downloadBlob(new Blob([txt], { type: 'text/plain;charset=utf-8' }), safeName() + '-النص.txt');
+}
+
+/* ---------- focus drag ---------- */
+function wireFocus() {
+  const st = $('#focusStage'), rect = $('#focusRect');
+  const norm = (e) => {
+    const r = st.getBoundingClientRect();
+    return {
+      x: clamp((e.clientX - r.left) / r.width, 0, 1),
+      y: clamp((e.clientY - r.top) / r.height, 0, 1)
+    };
+  };
+  st.addEventListener('pointerdown', e => {
+    st.setPointerCapture(e.pointerId);
+    const p = norm(e);
+    dragStart = p; dragRect = { x: p.x, y: p.y, w: 0, h: 0 };
+    rect.style.display = 'block';
+  });
+  st.addEventListener('pointermove', e => {
+    if (!dragStart) return;
+    const p = norm(e);
+    const r = st.getBoundingClientRect();
+    dragRect = { x: Math.min(p.x, dragStart.x), y: Math.min(p.y, dragStart.y), w: Math.abs(p.x - dragStart.x), h: Math.abs(p.y - dragStart.y) };
+    rect.style.right = (dragRect.x * r.width) + 'px';
+    rect.style.top = (dragRect.y * r.height) + 'px';
+    rect.style.width = (dragRect.w * r.width) + 'px';
+    rect.style.height = (dragRect.h * r.height) + 'px';
+  });
+  const end = () => { dragStart = null; };
+  st.addEventListener('pointerup', end);
+  st.addEventListener('pointercancel', end);
+  $('#focusReset').onclick = () => { dragRect = null; rect.style.display = 'none'; };
+  $('#focusCancel').onclick = closeFocus;
+  $('#focusSave').onclick = () => {
+    if (focusScene) {
+      if (dragRect && dragRect.w > 0.06 && dragRect.h > 0.06) focusScene.focus = dragRect;
+      else focusScene.focus = { x: 0, y: 0, w: 1, h: 1 };
+      save();
+    }
+    closeFocus();
+    renderSceneList(); drawStatic();
+  };
+}
+
+/* ---------- boot ---------- */
+async function boot() {
+  await openDB();
+  const saved = await dbGet('project');
+  if (saved) {
+    S.meta = Object.assign(S.meta, saved.meta || {});
+    S.pages = saved.pages || [];
+    S.scenes = (saved.scenes || []).map(s => {
+      const sc = makeScene(s.kind, s);
+      if (s.audio && s.audio.blob) sc.audio = { blob: s.audio.blob, duration: s.audio.duration, buffer: null };
+      return sc;
+    });
+    S.sel = saved.sel || 0;
+  }
+  applyAccent();
+  syncSetupFields();
+  await ensureImages();
+  await loadFonts();
+  // decode saved audio in the background
+  S.scenes.forEach(sc => {
+    if (sc.audio && sc.audio.blob && !sc.audio.buffer) {
+      decodeBlob(sc.audio.blob).then(buf => {
+        if (buf) { sc.audio.buffer = buf; sc.audio.duration = buf.duration; }
+      });
+    }
+  });
+  renderPages(); renderSceneList(); renderVoiceList(); renderVideoTab(); drawStatic();
+
+  $$('#tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+  $('#fTitle').oninput = e => { S.meta.title = e.target.value; save(); drawStatic(); };
+  $('#fGrade').onchange = e => { S.meta.grade = e.target.value; save(); drawStatic(); };
+  $('#fChannel').oninput = e => { S.meta.channel = e.target.value; save(); drawStatic(); };
+  $('#fAccent').oninput = e => { S.meta.accent = e.target.value; applyAccent(); save(); drawStatic(); };
+  const ft = $('#fText');
+  if (ft) ft.oninput = e => { S.meta.text = e.target.value; save(); };
+  const btnText = $('#btnFromText');
+  if (btnText) btnText.onclick = () => { S.meta.text = $('#fText').value; autoFromText(); setTab('scenes'); };
+
+  $('#fPages').onchange = async e => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (!files.length) return;
+    toast('بضيف ' + files.length + ' صفحة…');
+    for (const f of files) {
+      try {
+        const p = await fileToPage(f);
+        S.pages.push(p);
+        await loadImg(p);
+      } catch (err) { toast('صورة مش مقروءة'); }
+    }
+    bgCache.clear();
+    renderPages();
+    if (!S.scenes.length) autoFromPages();
+    save();
+    toast('الصفحات جاهزة');
+  };
+
+  $('#btnAuto').onclick = autoFromPages;
+  $('#btnAddCover').onclick = () => { S.scenes.push(makeScene('cover', { narration: '' })); S.sel = S.scenes.length - 1; renderSceneList(); renderVideoTab(); save(); };
+  $('#btnAddSummary').onclick = () => { S.scenes.push(makeScene('summary', { narration: '' })); S.sel = S.scenes.length - 1; renderSceneList(); renderVideoTab(); save(); };
+  $('#btnDemo').onclick = loadDemo;
+  $('#btnNew').onclick = () => {
+    if (!confirm('تبدأي مشروع جديد وتفضي اللي موجود؟')) return;
+    S.meta = { title: '', grade: '', channel: 'تك زون', accent: '#6D4AE6', text: '' };
+    S.pages = []; S.scenes = []; S.sel = 0; IMG.clear(); bgCache.clear();
+    applyAccent(); syncSetupFields();
+    renderPages(); renderSceneList(); renderVoiceList(); renderVideoTab(); drawStatic(); save();
+    setTab('setup');
+  };
+  $('#btnPrevScene').onclick = () => { if (S.sel > 0) { S.sel--; renderSceneList(); drawStatic(); save(); } };
+  $('#btnNextScene').onclick = () => { if (S.sel < S.scenes.length - 1) { S.sel++; renderSceneList(); drawStatic(); save(); } };
+  $('#btnPlayScene').onclick = playPreview;
+  $('#btnRender').onclick = renderVideo;
+  $('#btnDownload').onclick = downloadVideo;
+  $('#btnCover').onclick = exportCover;
+  $('#btnScript').onclick = exportScript;
+  wireFocus();
+  if (window.innerWidth >= 720 && S.tab === 'setup') drawStatic();
+}
+
+document.addEventListener('DOMContentLoaded', boot);
+
+</script>
+</body>
+</html>
